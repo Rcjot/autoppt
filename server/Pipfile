@@ -8,6 +8,7 @@ fastapi = {extras = ["standard"], version = "*"}
 sqlmodel = "*"
 psycopg2 = "*"
 alembic = "*"
+python-pptx = "*"
 
 [dev-packages]
 

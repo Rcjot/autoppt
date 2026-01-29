@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, HTTPException, Query
 from typing import Annotated
 from contextlib import asynccontextmanager
-from .routers import members, marriages
+from .routers import members, marriages, ppts
 from .database import create_db_and_tables
 from sqlmodel import select
 
@@ -23,6 +23,12 @@ app.include_router(
     marriages.router,
     prefix="/marriages",
     tags=["marriage"]
+)
+
+app.include_router(
+    ppts.router,
+    prefix="/downloads",
+    tags=["download"]
 )
 
 @app.get("/")
