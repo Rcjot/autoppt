@@ -2,7 +2,7 @@ import { columns, Member } from "./_components/table/columns";
 import { DataTable } from "./_components/table/data-table";
 
 async function getData(): Promise<Member[]> {
-  const res = await fetch(`${process.env.API_URL}/members`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/members`, {
     cache: "no-store",
   });
 

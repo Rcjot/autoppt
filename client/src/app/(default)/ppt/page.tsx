@@ -1,3 +1,13 @@
+import { Download } from "./_components/Download";
+
 export default function PptPage() {
-  return <div> Hello Ppt</div>;
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <h1>Birthday Celebs</h1>
+
+        <Download />
+      </div>
+    </>
+  );
 }
