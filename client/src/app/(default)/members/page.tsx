@@ -2,14 +2,13 @@ import { columns, Member } from "./_components/table/columns";
 import { DataTable } from "./_components/table/data-table";
 
 async function getData(): Promise<Member[]> {
-  return [
-    {
-      id: 1,
-      first_name: "test",
-      last_name: "testname",
-      birthdate: "2023-02-23",
-    },
-  ];
+  const res = await fetch(`${process.env.API_URL}/members`, {
+    cache: "no-store",
+  });
+
+  const data = await res.json();
+
+  return data;
 }
 
 export default async function MembersPage() {
