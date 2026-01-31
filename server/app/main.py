@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 from .routers import members, marriages, ppts
 from .database import create_db_and_tables
 from sqlmodel import select
+from fastapi.middleware.cors import CORSMiddleware
+from config import settings
 
 
 @asynccontextmanager
@@ -12,6 +14,15 @@ async def lifespan(app: FastAPI):
     yield
     
 app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins= [settings.CLIENT_URL],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+
+)
 
 
 app.include_router(
