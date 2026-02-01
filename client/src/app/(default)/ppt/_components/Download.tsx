@@ -5,6 +5,23 @@ import { DatePicker } from "./calendar";
 import { Button } from "@/components/ui/button";
 import { DownloadIcon } from "lucide-react";
 
+function formatdate(date: Date | null) {
+  return date
+    ? date
+        .toLocaleDateString("en-US", {
+          month: "2-digit",
+          day: "2-digit",
+        })
+        .replace("/", "-")
+    : "";
+}
+
+function formatDateSubmit(yourDate: Date) {
+  const offset = yourDate.getTimezoneOffset();
+  yourDate = new Date(yourDate.getTime() - offset * 60 * 1000);
+  return yourDate.toISOString().split("T")[0];
+}
+
 export function Download() {
   const today = new Date();
   const sunday = new Date(today);
@@ -15,12 +32,19 @@ export function Download() {
 
   const [date1, setDate1] = useState<Date>(sunday);
   const [date2, setDate2] = useState<Date>(saturday);
+  const [submittedDate1, setSubmittedDate1] = useState<Date | null>(null);
+  const [submittedDate2, setSubmittedDate2] = useState<Date | null>(null);
 
   const [fileURL, setFileURL] = useState<string | null>(null);
 
   const [error, setError] = useState<string>("");
 
   const [loading, setLoading] = useState(false);
+
+  function setDefault() {
+    setDate1(sunday);
+    setDate2(saturday);
+  }
 
   async function submitDateRange(e: React.ChangeEvent<HTMLFormElement>) {
     setLoading(true);
@@ -32,10 +56,12 @@ export function Download() {
     e.preventDefault();
     if (date1 >= date2) {
       setError("invalid range");
+      setLoading(false);
       return;
     }
+
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt?date1=${date1.toISOString().slice(0, 10)}&date2=${date2.toISOString().slice(0, 10)}`,
+      `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt?date1=${formatDateSubmit(date1)}&date2=${formatDateSubmit(date2)}`,
       {
         cache: "no-store",
       },
@@ -46,16 +72,32 @@ export function Download() {
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);
     setFileURL(url);
+    setSubmittedDate1(date1);
+    setSubmittedDate2(date2);
     setLoading(false);
   }
+
+  const sdate1 = formatdate(submittedDate1);
+  const sdate2 = formatdate(submittedDate2);
 
   return (
     <>
       <form onSubmit={submitDateRange} className="flex flex-col gap-2 w-fit">
-        <span className="text-red-800">{error}</span>
+        <Button
+          type="button"
+          size="xs"
+          className="w-fit cursor-pointer"
+          variant="outline"
+          onClick={setDefault}
+        >
+          set dates for next week
+        </Button>
+
         <DatePicker date={date1} setDate={setDate1} />
 
         <DatePicker date={date2} setDate={setDate2} />
+
+        <span className="text-red-800">{error}</span>
 
         <Button>{!loading ? "Generate Ppt" : "Generating..."}</Button>
       </form>
@@ -67,9 +109,13 @@ export function Download() {
           size="sm"
           className="w-fit bg-amber-800 hover:bg-amber-600"
         >
-          <a href={fileURL} download className="flex items-center gap-2">
+          <a
+            href={fileURL}
+            download={`${sdate1}_${sdate2}`}
+            className="flex items-center gap-2"
+          >
             <DownloadIcon className="w-4 h-4" />
-            download ppt
+            {sdate1}_{sdate2}.pptx
           </a>
         </Button>
       )}
