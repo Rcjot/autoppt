@@ -5,14 +5,22 @@ import { DatePicker } from "./calendar";
 import { Button } from "@/components/ui/button";
 
 export function Download() {
-  const [date1, setDate1] = useState<Date>(new Date());
-  const [date2, setDate2] = useState<Date>(new Date());
+  const today = new Date();
+  const sunday = new Date(today);
+  sunday.setDate(today.getDate() - today.getDay() + 7);
+
+  const saturday = new Date(sunday);
+  saturday.setDate(sunday.getDate() + 6);
+
+  const [date1, setDate1] = useState<Date>(sunday);
+  const [date2, setDate2] = useState<Date>(saturday);
+
   const [fileURL, setFileURL] = useState<string | null>(null);
 
   async function submitDateRange(e: React.ChangeEvent<HTMLFormElement>) {
     e.preventDefault();
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt`,
+      `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt?date1=${date1.toISOString().slice(0, 10)}&date2=${date2.toISOString().slice(0, 10)}`,
       {
         cache: "no-store",
       },
