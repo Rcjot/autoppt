@@ -12,6 +12,7 @@ from sqlalchemy import func
 import calendar
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from ..services.Member import MemberService
+from ..services.Marriage import MarriageService
 
 router = APIRouter()
 
@@ -20,9 +21,11 @@ router = APIRouter()
 def download_ppt(session: SessionDep, date1 : date, date2 : date):
 
     member_service = MemberService(session)
-    celebs_by_month = member_service.get_members_by_month()
+    marriage_service = MarriageService(session)
+    celebs_by_month = member_service.get_members_by_month(date1, date2)
+    annivs_by_month = marriage_service.get_marriages_by_month(date1, date2)
    
-    gen_ppt = Slider(celebs_by_month, date1, date2)
+    gen_ppt = Slider(celebs_by_month, annivs_by_month, date1, date2)
 
     # 5️⃣ Save to in-memory BytesIO
     pptx_stream = BytesIO()

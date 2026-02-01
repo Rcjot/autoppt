@@ -148,8 +148,15 @@ class WeddingAnnivSlide(Slide) :
 
         # Add bullet points
         for celeb in self.contents:
+            husband = celeb["husband"]
+            wife = celeb["wife"]
+
+            husband_full = f"{husband['first_name']} {husband['last_name']}"
+            wife_full = f"{wife['first_name']} {wife['last_name']}"
+
+
             p = text_frame.add_paragraph()
-            p.text = f"{celeb["day"]} - {celeb["names"]}"
+            p.text = f"{datetime.strptime(str(celeb["marriage_date"]), "%Y-%m-%d").date().day} - {husband_full} and {wife_full}"
             p.font.size = Pt(55)
             p.font.bold = True
             p.font.name = 'Calibri'

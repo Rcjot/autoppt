@@ -9,7 +9,7 @@ def chunker(data, size=3) :
     for i in range(0, len(data), size):
         yield data[i:i + size]
 
-def Slider(celebs, date1 : date, date2 : date) :
+def Slider(celebs, annivs, date1 : date, date2 : date) :
     # Create a presentation object
     prs = Presentation()
     # Set slide size to 16:9
@@ -40,6 +40,13 @@ def Slider(celebs, date1 : date, date2 : date) :
             BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]),
                         celebs_on_month["month"],
                         chunk)
+
+    for annivs_on_month in annivs :
+        chunked_annivs = chunker(annivs_on_month["marriages"], 3)
+        for chunk in chunked_annivs :
+            WeddingAnnivSlide(prs.slides.add_slide(prs.slide_layouts[4]), 
+                              annivs_on_month["month"],
+                              chunk)
 
     # BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), "JANUARY", bday_celebs1)
     # BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), "JANUARY", bday_celebs2)
