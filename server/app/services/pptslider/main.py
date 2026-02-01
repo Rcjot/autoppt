@@ -9,7 +9,7 @@ def chunker(data, size=3) :
     for i in range(0, len(data), size):
         yield data[i:i + size]
 
-def Slider(celebs, annivs, date1 : date, date2 : date) :
+def Slider(celebs, annivs, flower, date1 : date, date2 : date) :
     # Create a presentation object
     prs = Presentation()
     # Set slide size to 16:9
@@ -30,9 +30,7 @@ def Slider(celebs, annivs, date1 : date, date2 : date) :
 
 
     MonthSlide(prs.slides.add_slide(prs.slide_layouts[0]), month1_str, range_str)
-    # img_slide_layout = prs.slide_layouts[5]  # blank slide layout
-    # slide = prs.slides.add_slide(img_slide_layout)
-    print(celebs)
+
     for celebs_on_month in celebs :
         print(celebs_on_month)
         chunked_celebs = chunker(celebs_on_month["members"], 3)
@@ -48,11 +46,6 @@ def Slider(celebs, annivs, date1 : date, date2 : date) :
                               annivs_on_month["month"],
                               chunk)
 
-    # BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), "JANUARY", bday_celebs1)
-    # BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), "JANUARY", bday_celebs2)
+    FlowerSlide(prs.slides.add_slide(prs.slide_layouts[5]), date1.strftime("%B %-d"), flower)
 
-    # WeddingAnnivSlide(prs.slides.add_slide(prs.slide_layouts[4]), "JANUARY", wa_celeb)
-
-    # FlowerSlide(prs.slides.add_slide(prs.slide_layouts[5]), "JANUARY", flower_sponsor)
-    #
     return prs
