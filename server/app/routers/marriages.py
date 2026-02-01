@@ -20,6 +20,7 @@ def read_marriages(
 ) -> list[dict]:
     marriage_service = MarriageService(session)
     marriages = marriage_service.get_all(date1, date2, limit, page)
+    # marriages = marriage_service.get_marriages_by_month(date1, date2)
     return marriages
 
 @router.post("/", response_model=MarriagePublic)

@@ -69,8 +69,60 @@ class MarriageService:
                 "wife": {"id": wife.id, "first_name": wife.first_name, "last_name": wife.last_name}
             })
         return results
-        
-        
 
+    def get_marriages_by_month(self, date1=None, date2=None):
+        H = aliased(Member)  # husband
+        W = aliased(Member)  # wife
 
+        # Month of marriage
+        month_expr = func.extract("month", Marriage.marriage_date).label("month")
+        day_expr = func.extract("day", Marriage.marriage_date)
+
+        # Aggregate marriages as JSON, ordered by day
+        marriages_json = func.json_agg(
+            aggregate_order_by(
+                func.json_build_object(
+                    "marriage_date", Marriage.marriage_date,
+                    "husband", func.json_build_object(
+                        "id", H.id,
+                        "first_name", H.first_name,
+                        "last_name", H.last_name
+                    ),
+                    "wife", func.json_build_object(
+                        "id", W.id,
+                        "first_name", W.first_name,
+                        "last_name", W.last_name
+                    )
+                ),
+                day_expr  # order within month by day
+            )
+        ).label("marriages")
+
+        stmt = select(month_expr, marriages_json).join(H, Marriage.husband_id == H.id).join(W, Marriage.wife_id == W.id)
+
+        # Filter by anniversary date range (MMDD)
+        if date1 and date2:
+            start_num = date1.month * 100 + date1.day
+            end_num = date2.month * 100 + date2.day
+            anniv_expr = func.extract("month", Marriage.marriage_date) * 100 + func.extract("day", Marriage.marriage_date)
+
+            if start_num <= end_num:
+                stmt = stmt.where(anniv_expr.between(start_num, end_num))
+            else:
+                stmt = stmt.where((anniv_expr >= start_num) | (anniv_expr <= end_num))
+
+        stmt = stmt.group_by(month_expr).order_by(month_expr)
+
+        results = self.session.exec(stmt).all()
+
+        # Convert month number to month name
+        fetched = [
+            {
+                "month": calendar.month_name[int(row.month)],
+                "marriages": row.marriages
+            }
+            for row in results
+        ]
+
+        return fetched
 
