@@ -115,7 +115,7 @@ class BirthdaySlide(Slide) :
         # Add bullet points
         for celeb in self.contents:
             p = text_frame.add_paragraph()
-            p.text = f"{datetime.strptime(str(celeb.birthdate), "%Y-%m-%d").date().day} - {celeb.first_name} {celeb.last_name}"
+            p.text = f"{datetime.strptime(str(celeb["birthdate"]), "%Y-%m-%d").date().day} - {celeb["first_name"]} {celeb["last_name"]}"
             p.font.size = Pt(65)
             p.font.bold = True
             p.font.name = 'Calibri'

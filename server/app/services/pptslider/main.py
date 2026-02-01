@@ -5,6 +5,10 @@ from pptx.dml.color import RGBColor
 from .slide import BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide
 from datetime import date
 
+def chunker(data, size=3) :
+    for i in range(0, len(data), size):
+        yield data[i:i + size]
+
 def Slider(celebs, date1 : date, date2 : date) :
     # Create a presentation object
     prs = Presentation()
@@ -28,8 +32,15 @@ def Slider(celebs, date1 : date, date2 : date) :
     MonthSlide(prs.slides.add_slide(prs.slide_layouts[0]), month1_str, range_str)
     # img_slide_layout = prs.slide_layouts[5]  # blank slide layout
     # slide = prs.slides.add_slide(img_slide_layout)
-    for chunk in celebs :
-        BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), month1_str, chunk)
+    print(celebs)
+    for celebs_on_month in celebs :
+        print(celebs_on_month)
+        chunked_celebs = chunker(celebs_on_month["members"], 3)
+        for chunk in chunked_celebs:
+            BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]),
+                        celebs_on_month["month"],
+                        chunk)
+
     # BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), "JANUARY", bday_celebs1)
     # BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), "JANUARY", bday_celebs2)
 
