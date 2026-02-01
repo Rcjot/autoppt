@@ -87,6 +87,12 @@ export function Download() {
   return (
     <>
       <form onSubmit={submitDateRange} className="flex flex-col gap-2 w-fit">
+        <h1>Announcement Ppt</h1>
+        <div className="flex gap-3">
+          <DatePicker date={date1} setDate={setDate1} />
+
+          <DatePicker date={date2} setDate={setDate2} />
+        </div>
         <Button
           type="button"
           size="xs"
@@ -96,12 +102,6 @@ export function Download() {
         >
           set dates for next week
         </Button>
-
-        <div className="flex gap-3">
-          <DatePicker date={date1} setDate={setDate1} />
-
-          <DatePicker date={date2} setDate={setDate2} />
-        </div>
 
         <span className="text-red-800">{error}</span>
         <Field>
@@ -116,8 +116,7 @@ export function Download() {
             required
           />
         </Field>
-
-        <Button className="w-fit mt-4 cursor-pointer">
+        <Button className="w-fit mt-5 cursor-pointer ">
           {!loading ? "Generate Ppt" : "Generating..."}
         </Button>
       </form>
@@ -132,7 +131,7 @@ export function Download() {
           <a
             href={fileURL}
             download={`${sdate1}_${sdate2}`}
-            className="flex items-center gap-2"
+            className="flex items-center mt-3 gap-2"
           >
             <DownloadIcon className="w-4 h-4" />
             {sdate1}_{sdate2}.pptx
