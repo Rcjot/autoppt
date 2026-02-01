@@ -5,10 +5,22 @@ from ..database import SessionDep
 from ..models.marriage import Marriage, MarriagePublic, MarriageCreate, MarriageUpdate
 from ..models.member import Member
 from ..services.Marriage import MarriageService
+from datetime import date
 
 
 router = APIRouter()
 
+@router.get("/")
+def read_marriages(
+    session: SessionDep,
+    page: int | None = None,
+    limit: Annotated[int, Query(le=100)] = 3,
+    date1: date | None = None,
+    date2: date | None = None
+) -> list[dict]:
+    marriage_service = MarriageService(session)
+    marriages = marriage_service.get_all(date1, date2, limit, page)
+    return marriages
 
 @router.post("/", response_model=MarriagePublic)
 def create_marriage(marriage : MarriageCreate, session : SessionDep) -> MarriagePublic :
@@ -46,6 +58,18 @@ def update_marriage(husband_id: int, wife_id: int, marriage_update: MarriageUpda
 
     return marriage_db
 
-    
+@router.delete("/")
+def delete_marriage(husband_id: int, wife_id: int, session: SessionDep) :
+    marriage_service = MarriageService(session)
+
+    marriage_db = marriage_service.get_marriage(husband_id, wife_id)
+    if not marriage_db :
+        raise HTTPException(status_code=400, detail="marriage does not exist")
+    session.delete(marriage_db)
+    session.commit()
+    return {"ok": True}
+
+
+
 
 
