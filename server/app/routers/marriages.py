@@ -1,9 +1,12 @@
 from fastapi import APIRouter, HTTPException, Query
-from sqlmodel import select
+from sqlmodel import select, exists
 from typing import Annotated
 from ..database import SessionDep
 from ..models.marriage import Marriage, MarriagePublic, MarriageCreate, MarriageUpdate
 from ..models.member import Member
+from ..services.Marriage import MarriageService
+
+
 router = APIRouter()
 
 
@@ -12,13 +15,37 @@ def create_marriage(marriage : MarriageCreate, session : SessionDep) -> Marriage
     husband = session.get(Member, marriage.husband_id)
     if not husband :
         raise HTTPException(status_code=404, detail="member not found")
+
     wife = session.get(Member, marriage.wife_id)
     if not wife :
         raise HTTPException(status_code=404, detail="member not found")
+
+    marriage_service = MarriageService(session)
+    already_married = marriage_service.check_married(marriage)
+    if already_married:
+        raise HTTPException(status_code=400, detail="member already married")
 
     db_marriage = Marriage.model_validate(marriage)
     session.add(db_marriage)
     session.commit()
     session.refresh(db_marriage)
     return db_marriage
+
+@router.patch("/", response_model=MarriagePublic)
+def update_marriage(husband_id: int, wife_id: int, marriage_update: MarriageUpdate, session: SessionDep) :
+    marriage_service = MarriageService(session)
+
+    marriage_db = marriage_service.get_marriage(husband_id, wife_id)
+    if not marriage_db :
+        raise HTTPException(status_code=400, detail="marriage does not exist")
+
+    marriage_db.marriage_date = marriage_update.marriage_date
+    session.add(marriage_db)
+    session.commit()
+    session.refresh(marriage_db)
+
+    return marriage_db
+
+    
+
 

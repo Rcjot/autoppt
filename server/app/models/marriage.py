@@ -41,8 +41,6 @@ class MarriageCreate(MarriageBase) :
     wife_id: int
 
 class MarriageUpdate(MarriageBase) :
-    husband_id : int | None = None
-    wife_id : int | None = None
     marriage_date: date
 
 
