@@ -3,7 +3,7 @@ from pptx.util import Inches, Pt
 from pptx.slide import Slide
 from pptx.dml.color import RGBColor
 from .slide import BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide
-from datetime import date
+from datetime import date, timedelta
 
 def chunker(data, size=3) :
     for i in range(0, len(data), size):
@@ -46,6 +46,6 @@ def Slider(celebs, annivs, flower, date1 : date, date2 : date) :
                               annivs_on_month["month"],
                               chunk)
 
-    FlowerSlide(prs.slides.add_slide(prs.slide_layouts[5]), date1.strftime("%B %-d"), flower)
+    FlowerSlide(prs.slides.add_slide(prs.slide_layouts[5]), (date1 + timedelta(days=7)).strftime("%B %-d"), flower)
 
     return prs

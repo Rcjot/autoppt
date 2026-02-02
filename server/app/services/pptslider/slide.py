@@ -25,14 +25,14 @@ class Slide(ABC) :
 
     def add_month_label(self) -> None:
         # Position and size of the textbox
-        left = Inches(0.2)
-        top = Inches(6.0)
+        left = Inches(0)
+        top = Inches(2.0)
         width = Inches(5)
         height = Inches(1.5)
 
         # Create textbox
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
-        textbox.rotation = 4  # subtle clockwise rotation
+        textbox.rotation = -34  # subtle clockwise rotation
         text_frame = textbox.text_frame
         text_frame.word_wrap = True
 
@@ -42,10 +42,10 @@ class Slide(ABC) :
         # Style the text
         for paragraph in text_frame.paragraphs:
             for run in paragraph.runs:
-                run.font.size = Pt(65)              # large but clean
-                run.font.color.rgb = RGBColor(255, 255, 255)  # white
+                run.font.size = Pt(74)              # large but clean
+                run.font.color.rgb = RGBColor(3, 59, 134)  # white
                 run.font.bold = True
-                run.font.name = 'Calibri'
+                run.font.name = 'Kigelia'
 
     @abstractmethod
     def add_contents() :
@@ -78,16 +78,16 @@ class MonthSlide(Slide) :
         p.font.size = Pt(120)
         p.font.bold = True
         p.font.name = 'Calibri'
-        p.font.color.rgb = RGBColor(255, 255, 255)  # white text
+        p.font.color.rgb = RGBColor(35, 101, 167)  # white text
         p.level = 0          # indent level (0 = top level bullet)
         p.bullet = True
         p.alignment = PP_ALIGN.CENTER
 
         p2 = text_frame.add_paragraph()
         p2.text = self.week
-        p2.font.size = Pt(60)
+        p2.font.size = Pt(88)
         p2.font.name = 'Calibri'
-        p2.font.color.rgb = RGBColor(255, 255, 255)  # white text
+        p2.font.color.rgb =RGBColor(35, 101, 167)
         p2.level = 0          # indent level (0 = top level bullet)
         p2.bullet = True
         p2.alignment = PP_ALIGN.CENTER
@@ -104,8 +104,8 @@ class BirthdaySlide(Slide) :
 
     def add_contents(self) :
         # Add a textbox
-        left = Inches(2)
-        top = Inches(1.2)
+        left = Inches(4)
+        top = Inches(2.5)
         width = Inches(12)
         height = Inches(4)
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
@@ -116,10 +116,10 @@ class BirthdaySlide(Slide) :
         for celeb in self.contents:
             p = text_frame.add_paragraph()
             p.text = f"{datetime.strptime(str(celeb["birthdate"]), "%Y-%m-%d").date().day} - {celeb["first_name"]} {celeb["last_name"]}"
-            p.font.size = Pt(65)
-            p.font.bold = True
-            p.font.name = 'Calibri'
-            p.font.color.rgb = RGBColor(255, 255, 255)  # white text
+            p.font.size = Pt(53)
+            # p.font.bold = True
+            p.font.name = 'Kristen ITC'
+            p.font.color.rgb = RGBColor(3, 59, 134)  # white text
             p.level = 0          # indent level (0 = top level bullet)
             p.bullet = True      # enable bullet
 
@@ -138,9 +138,9 @@ class WeddingAnnivSlide(Slide) :
     
     def add_contents(self) :
         # Add a textbox
-        left = Inches(2)
-        top = Inches(1.2)
-        width = Inches(12)
+        left = Inches(3)
+        top = Inches(2.8)
+        width = Inches(10)
         height = Inches(4)
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
         text_frame = textbox.text_frame
@@ -151,45 +151,32 @@ class WeddingAnnivSlide(Slide) :
             husband = celeb["husband"]
             wife = celeb["wife"]
 
-            husband_full = f"{husband['first_name']} {husband['last_name']}"
+            husband_full = f"{husband['first_name']}"
             wife_full = f"{wife['first_name']} {wife['last_name']}"
 
 
             p = text_frame.add_paragraph()
             p.text = f"{datetime.strptime(str(celeb["marriage_date"]), "%Y-%m-%d").date().day} - {husband_full} and {wife_full}"
-            p.font.size = Pt(55)
+            p.font.size = Pt(45)
             p.font.bold = True
-            p.font.name = 'Calibri'
-            p.font.color.rgb = RGBColor(255, 255, 255)  # white text
+            p.font.name = 'FangSong'
+            p.font.color.rgb =RGBColor(59, 72, 32)   # white text
             p.level = 0          # indent level (0 = top level bullet)
             p.bullet = True      # enable bullet
 
         # Optional: set first paragraph as title
         text_frame.paragraphs[0].bullet = False  # no bullet for title
 
-
-class FlowerSlide(Slide) :
-    def __init__(self, slide : Slide, month : str, contents):
-        super().__init__(slide, month)
-        self.type = "flower"
-        self.bg_path = ASSETS_DIR / "bg_flower.png"
-        self.contents = contents
-        self.add_bg()
-        self.add_contents()
-        self.add_month_label()
-        self.add_flower_label()
-        self.add_next_week()
-    
     def add_month_label(self) -> None:
         # Position and size of the textbox
-        left = Inches(8)
-        top = Inches(0.2)
-        width = Inches(6)
+        left = Inches(0)
+        top = Inches(6)
+        width = Inches(5)
         height = Inches(1.5)
 
         # Create textbox
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
-        textbox.rotation = 4  # subtle clockwise rotation
+        textbox.rotation = 0  # subtle clockwise rotation
         text_frame = textbox.text_frame
         text_frame.word_wrap = True
 
@@ -199,12 +186,52 @@ class FlowerSlide(Slide) :
         # Style the text
         for paragraph in text_frame.paragraphs:
             for run in paragraph.runs:
-                run.font.size = Pt(85)              # large but clean
-                run.font.color.rgb = RGBColor(255, 255, 255)  # white
+                run.font.size = Pt(74)              # large but clean
+                run.font.color.rgb = RGBColor(59, 72, 32)  # white
                 run.font.bold = True
-                run.font.name = 'Calibri'
+                run.font.name = 'Kigelia'
+
+
+
+
+class FlowerSlide(Slide) :
+    def __init__(self, slide : Slide, month : str, contents):
+        super().__init__(slide, month)
+        self.type = "flower"
+        self.bg_path = ASSETS_DIR / "bg_flower.png"
+        self.contents = contents
+        self.color = RGBColor(80, 92, 79)
+        self.add_bg()
+        self.add_contents()
+        self.add_month_label()
+        # self.add_flower_label()
+        # self.add_next_week()
+    
+    def add_month_label(self) -> None:
+        # Position and size of the textbox
+        left = Inches(0.3)
+        top = Inches(6.2)
+        width = Inches(7)
+        height = Inches(1.5)
+        # Create textbox
+        textbox = self.slide.shapes.add_textbox(left, top, width, height)
+        textbox.rotation = 0  # subtle clockwise rotation
+        text_frame = textbox.text_frame
+
+        text_frame.word_wrap = True
+        # Add main text
+        text_frame.text = self.month
+
+        # Style the text
+        for paragraph in text_frame.paragraphs:
+            for run in paragraph.runs:
+                run.font.size = Pt(60)              # large but clean
+                run.font.color.rgb = self.color  # white
+                run.font.bold = True
+                run.font.name = 'Gulim'
 
     def add_flower_label(self) -> None:
+        # not used
         # Position and size of the textbox
         left = Inches(1.2)
         top = Inches(5.5)
@@ -224,11 +251,12 @@ class FlowerSlide(Slide) :
         for paragraph in text_frame.paragraphs:
             for run in paragraph.runs:
                 run.font.size = Pt(62)              # large but clean
-                run.font.color.rgb = RGBColor(255, 255, 255)  # white
+                run.font.color.rgb = self.color
                 run.font.bold = True
                 run.font.name = 'Calibri'
     
     def add_next_week(self) :
+        # not used
         # Position and size of the textbox
         left = Inches(7)
         top = Inches(6.3)
@@ -248,16 +276,16 @@ class FlowerSlide(Slide) :
         for paragraph in text_frame.paragraphs:
             for run in paragraph.runs:
                 run.font.size = Pt(65)              # large but clean
-                run.font.color.rgb = RGBColor(255, 255, 255)  # white
+                run.font.color.rgb =self.color
                 run.font.bold = True
                 run.font.name = 'Calibri'
 
     def add_contents(self):
         # Add a textbox
-        left = Inches(3.4)
-        top = Inches(2.3)
-        width = Inches(12)
-        height = Inches(4)
+        left = Inches(0.4)
+        top = Inches(2.5)
+        width = Inches(10)
+        height = Inches(10)
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
         text_frame = textbox.text_frame
         text_frame.word_wrap = True
@@ -267,8 +295,9 @@ class FlowerSlide(Slide) :
         p.text = self.contents
         p.font.size = Pt(80)
         p.font.bold = True
-        p.font.name = 'Calibri'
-        p.font.color.rgb = RGBColor(255, 255, 255)  # white text
+        p.font.name = 'FangSong'
+        p.font.color.rgb =self.color
         p.level = 0          # indent level (0 = top level bullet)
         p.bullet = True
+        p.alignment = PP_ALIGN.CENTER
 
