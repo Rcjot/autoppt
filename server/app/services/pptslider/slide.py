@@ -301,3 +301,63 @@ class FlowerSlide(Slide) :
         p.bullet = True
         p.alignment = PP_ALIGN.CENTER
 
+class UpcomingE(Slide) :
+    def __init__(self, slide : Slide, month : str, contents) :
+        super().__init__(slide, month)
+        self.type = "upcoming_events"
+        self.bg_path = ASSETS_DIR / "bg_ue.png"
+        self.contents = contents
+        self.color = RGBColor(204, 122, 0)
+        self.add_bg()
+        self.add_contents()
+
+    def add_contents(self):
+        # Add a textbox
+        left = Inches(1.4)
+        top = Inches(2)
+        width = Inches(11)
+        height = Inches(10)
+        textbox = self.slide.shapes.add_textbox(left, top, width, height)
+        text_frame = textbox.text_frame
+        text_frame.word_wrap = True
+
+        # Add bullet points
+        p = text_frame.add_paragraph()
+        p.text = self.contents
+        p.font.size = Pt(55)
+        p.font.bold = True
+        p.font.name = 'Calibri'
+        p.font.color.rgb = self.color
+        p.level = 0          # indent level (0 = top level bullet)
+        p.bullet = True
+
+class Visitors(Slide) :
+    def __init__(self, slide : Slide, month : str, contents) :
+        super().__init__(slide, month)
+        self.type = "visitors"
+        self.bg_path = ASSETS_DIR / "bg_visitors.png"
+        self.contents = contents
+        self.color = RGBColor(0, 0, 0)
+        self.add_bg()
+        self.add_contents()
+
+    def add_contents(self):
+        # Add a textbox
+        left = Inches(1.4)
+        top = Inches(2.0)
+        width = Inches(12)
+        height = Inches(10)
+        textbox = self.slide.shapes.add_textbox(left, top, width, height)
+        text_frame = textbox.text_frame
+        text_frame.word_wrap = True
+
+        # Add bullet points
+        p = text_frame.add_paragraph()
+        p.text = self.contents
+        p.font.size = Pt(60)
+        p.font.bold = True
+        p.font.name = 'Calibri'
+        p.font.color.rgb =self.color
+        p.level = 0          # indent level (0 = top level bullet)
+        p.bullet = True
+
