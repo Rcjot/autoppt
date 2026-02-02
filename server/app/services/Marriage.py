@@ -56,7 +56,8 @@ class MarriageService:
             else:
                 stmt = stmt.where((anniv_expr >= start_num) | (anniv_expr <= end_num))
 
-        stmt = stmt.order_by(Marriage.marriage_date).offset(offset).limit(limit)
+        # stmt = stmt.order_by(Marriage.marriage_date).offset(offset).limit(limit)
+        stmt = stmt.order_by(Marriage.marriage_date)
 
         marriages = self.session.exec(stmt).all()
 

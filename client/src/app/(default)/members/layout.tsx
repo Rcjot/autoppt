@@ -3,5 +3,5 @@ export default function MemberLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="container mx-auto py-10">{children}</div>;
+  return <div className="py-10">{children}</div>;
 }

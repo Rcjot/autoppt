@@ -29,7 +29,7 @@ class MemberService:
                 # Range wraps around the year end
                 stmt = stmt.where((birthday_expr >= start_num) | (birthday_expr <= end_num))
 
-        stmt = stmt.offset(offset).limit(limit)
+        # stmt = stmt.offset(offset).limit(limit)
         members = self.session.exec(stmt).all()
         return members
 

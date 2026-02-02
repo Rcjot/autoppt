@@ -39,10 +39,10 @@ export function DataTable<TData, TValue>({
 }: DataTableProps<TData, TValue>) {
   const [pagination, setPagination] = useState({
     pageIndex: 0,
-    pageSize: 1,
+    pageSize: 10,
   });
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
+  const [globalFilter, setGlobalFilter] = React.useState<ColumnFiltersState>(
     [],
   );
 
@@ -54,22 +54,19 @@ export function DataTable<TData, TValue>({
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
-    onColumnFiltersChange: setColumnFilters,
+    onGlobalFilterChange: setGlobalFilter,
     getFilteredRowModel: getFilteredRowModel(),
-    state: { pagination, sorting, columnFilters },
+    globalFilterFn: "includesString",
+    state: { pagination, sorting, globalFilter },
   });
 
   return (
     <>
       <div className="flex items-center py-4">
         <Input
-          placeholder="Filter emails..."
-          value={
-            (table.getColumn("first_name")?.getFilterValue() as string) ?? ""
-          }
-          onChange={(event) =>
-            table.getColumn("first_name")?.setFilterValue(event.target.value)
-          }
+          placeholder="search"
+          value={table.getState().globalFilter ?? ""}
+          onChange={(e) => table.setGlobalFilter(e.target.value)}
           className="max-w-sm"
         />
       </div>
