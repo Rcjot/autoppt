@@ -40,20 +40,20 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="p-2">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={isMembersActive}>
-              <Link href="/members">
-                <Users />
-                {state === "expanded" ? (
-                  <span>Members</span>
-                ) : (
-                  <span className="sr-only">Members</span>
-                )}
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        {/* <SidebarMenu> */}
+        {/*   <SidebarMenuItem> */}
+        {/*     <SidebarMenuButton asChild isActive={isMembersActive}> */}
+        {/*       <Link href="/members"> */}
+        {/*         <Users /> */}
+        {/*         {state === "expanded" ? ( */}
+        {/*           <span>Members</span> */}
+        {/*         ) : ( */}
+        {/*           <span className="sr-only">Members</span> */}
+        {/*         )} */}
+        {/*       </Link> */}
+        {/*     </SidebarMenuButton> */}
+        {/*   </SidebarMenuItem> */}
+        {/* </SidebarMenu> */}
       </SidebarContent>
 
       <SidebarFooter>
