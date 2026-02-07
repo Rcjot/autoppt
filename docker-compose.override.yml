@@ -1,0 +1,12 @@
+# docker-compose.override.yml
+services:
+  frontend:
+    command: npm run dev -- -p 1313
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+
+  backend:
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --reload --host 0.0.0.0 --port 1314"
+    volumes:
+      - ./server:/app

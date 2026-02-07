@@ -7,9 +7,6 @@ from .models import *
 psql_url = settings.DATABASE_URL
 
 engine = create_engine(psql_url, echo=True)
-
-async def create_db_and_tables():
-    SQLModel.metadata.create_all(engine)
     
 def get_session() :
     with Session(engine) as session:

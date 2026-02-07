@@ -22,6 +22,12 @@ if config.config_file_name is not None:
 from sqlmodel import SQLModel
 from app.database import engine
 from app.models import *
+import os
+
+config.set_main_option(
+    "sqlalchemy.url",
+    os.getenv("DATABASE_URL")
+)
 
 target_metadata = SQLModel.metadata
 
