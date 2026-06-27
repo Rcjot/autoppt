@@ -39,3 +39,28 @@ def download_ppt(session: SessionDep, date1 : date, date2 : date, flower_sponsor
         headers={"Content-Disposition": 'attachment; filename="generated.pptx"'}
     )
 
+# @router.post("/download_ppt")
+
+# Add BibleSlider import to your existing file imports
+from app.services.pptslider.main import Slider, BibleSlider
+
+@router.get("/download_bible_ppt")
+def download_bible_ppt(book: str):
+    try:
+        # Generate the deck using our new structural script
+        gen_ppt = BibleSlider(book)
+        
+        # Save to in-memory BytesIO
+        pptx_stream = BytesIO()
+        gen_ppt.save(pptx_stream)
+        pptx_stream.seek(0)
+        
+        filename = f"{book.replace(' ', '_')}_reading.pptx"
+        
+        return StreamingResponse(
+            pptx_stream,
+            media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        )
+    except Exception as e:
+        return {"error": str(e)}

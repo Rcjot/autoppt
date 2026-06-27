@@ -9,6 +9,7 @@ sqlmodel = "*"
 psycopg2 = "*"
 alembic = "*"
 python-pptx = "*"
+requests = "*"
 
 [dev-packages]
 

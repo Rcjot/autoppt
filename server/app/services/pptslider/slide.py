@@ -293,7 +293,7 @@ class FlowerSlide(Slide) :
         # Add bullet points
         p = text_frame.add_paragraph()
         p.text = self.contents
-        p.font.size = Pt(80)
+        p.font.size = Pt(62)
         p.font.bold = True
         p.font.name = 'FangSong'
         p.font.color.rgb =self.color
@@ -361,3 +361,50 @@ class Visitors(Slide) :
         p.level = 0          # indent level (0 = top level bullet)
         p.bullet = True
 
+class BibleSlide(Slide):
+    # Change the arguments list here to match exactly what you pass in
+    def __init__(self, slide: Slide, chapter_title: str, verses: list):
+        # Pass chapter_title down as the 'month' string to the base class
+        super().__init__(slide, month=chapter_title)
+        self.type = "bible_reading"
+        self.bg_path = ASSETS_DIR / "bg_flower.png"
+        self.verses = verses  
+        self.color = RGBColor(40, 40, 40)
+        self.add_bg()
+        self.add_contents()
+        self.add_chapter_label()
+
+    def add_chapter_label(self) -> None:
+        left = Inches(0.75)
+        top = Inches(0.5)
+        width = Inches(11.83)
+        height = Inches(1.0)
+        
+        textbox = self.slide.shapes.add_textbox(left, top, width, height)
+        text_frame = textbox.text_frame
+        text_frame.word_wrap = True
+        
+        p = text_frame.paragraphs[0]
+        p.text = self.month  # This holds your chapter title (e.g. "Acts 1")
+        p.font.size = Pt(44)
+        p.font.bold = True
+        p.font.name = 'Calibri'
+        p.font.color.rgb = self.color
+
+    def add_contents(self):
+        left = Inches(0.75)
+        top = Inches(1.8)
+        width = Inches(11.83)
+        height = Inches(5.0)
+        
+        textbox = self.slide.shapes.add_textbox(left, top, width, height)
+        text_frame = textbox.text_frame
+        text_frame.word_wrap = True
+
+        for i, verse in enumerate(self.verses):
+            p = text_frame.add_paragraph() if i > 0 else text_frame.paragraphs[0]
+            p.text = f"{verse['number']} {verse['text']}"
+            p.font.size = Pt(28)
+            p.font.name = 'Calibri'
+            p.font.color.rgb = self.color
+            p.space_after = Pt(24)
