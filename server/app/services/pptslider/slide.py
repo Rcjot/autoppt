@@ -361,16 +361,41 @@ class Visitors(Slide) :
         p.level = 0          # indent level (0 = top level bullet)
         p.bullet = True
 
+class BibleTitleSlide(Slide):
+    def __init__(self, slide: Slide, chapter_title: str):
+        # We pass chapter_title as the 'month' argument for the base class
+        super().__init__(slide, month=chapter_title)
+        self.type = "bible_title"
+        self.color = RGBColor(40, 40, 40)
+        self.add_contents()
+
+    def add_contents(self):
+        # Position the textbox in the vertical and horizontal center
+        left = Inches(1.0)
+        top = Inches(2.5)
+        width = Inches(11.33)
+        height = Inches(2.5)
+        
+        textbox = self.slide.shapes.add_textbox(left, top, width, height)
+        text_frame = textbox.text_frame
+        text_frame.word_wrap = True
+        
+        p = text_frame.paragraphs[0]
+        p.text = self.month  # This holds your chapter title (e.g. "Acts 1")
+        p.font.size = Pt(100) # Nice, large font for the title page
+        p.font.bold = True
+        p.font.name = 'Calibri'
+        p.font.color.rgb = self.color
+        p.alignment = PP_ALIGN.CENTER
+
 class BibleSlide(Slide):
     # Change the arguments list here to match exactly what you pass in
     def __init__(self, slide: Slide, chapter_title: str, verses: list):
         # Pass chapter_title down as the 'month' string to the base class
         super().__init__(slide, month=chapter_title)
         self.type = "bible_reading"
-        self.bg_path = ASSETS_DIR / "bg_flower.png"
         self.verses = verses  
         self.color = RGBColor(40, 40, 40)
-        self.add_bg()
         self.add_contents()
         self.add_chapter_label()
 

@@ -2,7 +2,7 @@ from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.slide import Slide
 from pptx.dml.color import RGBColor
-from .slide import BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide, UpcomingE, Visitors, BibleSlide
+from .slide import BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide, UpcomingE, Visitors, BibleSlide, BibleTitleSlide
 import requests
 from datetime import date, timedelta
 
@@ -98,39 +98,38 @@ def BibleSlider(book_name: str, translation: str = "web") -> Presentation:
         raise ValueError(f"Could not load structure layout for {book_name}. Status: {chapters_resp.status_code}")
         
     chapters_data = chapters_resp.json()
-    # Pull chapters list metadata array
     chapter_list = chapters_data.get("chapters", [])
     
     # 3. Iterate through each chapter safely
     for idx, ch_meta in enumerate(chapter_list):
-        # Graceful sleep: Every 10 requests, pause for 2 seconds to avoid 429 Rate Limits
         if idx > 0 and idx % 10 == 0:
             time.sleep(2.0)
             
         chapter_num = ch_meta.get("chapter")
         chapter_title = f"{book_name.title()} {chapter_num}"
         
+        # 👉 NEW: Add the Title Page slide for this specific chapter
+        BibleTitleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title)
+        
         # Query specific chapter verses content
         verses_url = f"https://bible-api.com/data/{translation}/{book_id}/{chapter_num}"
         verses_resp = requests.get(verses_url)
         
         if verses_resp.status_code != 200:
-            continue # Skip corrupted/missing nodes gracefully
+            continue
             
         chapter_content = verses_resp.json()
         raw_verses = chapter_content.get("verses", [])
         
-        # Format list to standard expected schema object
         verses = [{"number": v["verse"], "text": v["text"].strip()} for v in raw_verses]
         
-        # 4. Standard slide construction buffer generation matching step layout rules
+        # 4. Standard slide construction
         slide_buffer = []
         current_char_count = 0
         
         for verse in verses:
             verse_len = len(verse["text"])
             
-            # Condition A: Extremely long verse handling
             if verse_len > 450:
                 if slide_buffer:
                     BibleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title, slide_buffer)
@@ -146,7 +145,6 @@ def BibleSlider(book_name: str, translation: str = "web") -> Presentation:
                 BibleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title, [{"number": f"{verse['number']} (Pt. 2)", "text": part2}])
                 continue
 
-            # Condition B: Max 2 verses or safe text wall check bounds
             if len(slide_buffer) >= 2 or (current_char_count + verse_len > 500):
                 BibleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title, slide_buffer)
                 slide_buffer = [verse]
