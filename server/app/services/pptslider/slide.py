@@ -361,18 +361,54 @@ class Visitors(Slide) :
         p.level = 0          # indent level (0 = top level bullet)
         p.bullet = True
 
-class BibleTitleSlide(Slide):
+
+class BibleMainTitleSlide(Slide):
     def __init__(self, slide: Slide, chapter_title: str):
         # We pass chapter_title as the 'month' argument for the base class
         super().__init__(slide, month=chapter_title)
+        self.bg_path = ASSETS_DIR / "bible-reading-bg/intro-bg.png"
         self.type = "bible_title"
-        self.color = RGBColor(40, 40, 40)
+        self.add_bg()
         self.add_contents()
 
     def add_contents(self):
+        pass
+
+class BibleEndSlide(Slide):
+    def __init__(self, slide: Slide, chapter_title: str):
+        # We pass chapter_title as the 'month' argument for the base class
+        super().__init__(slide, month=chapter_title)
+        self.bg_path = ASSETS_DIR / "bible-reading-bg/end-bg.png"
+        self.type = "bible_end"
+        self.add_bg()
+        self.add_contents()
+
+    def add_contents(self):
+        pass
+
+
+
+class BibleChapterTitleSlide(Slide):
+    def __init__(self, slide: Slide, chapter_title: str):
+        # We pass chapter_title as the 'month' argument for the base class
+        super().__init__(slide, month=chapter_title)
+        self.bg_path = ASSETS_DIR / "bible-reading-bg/book-chapter-bg.png"
+        self.add_bg()
+        self.add_contents()
+
+    def add_contents(self):
+        # Split "Revelation 1" into ["Revelation", "1"] safely, handling books with spaces (e.g., "1 John 2")
+        parts = self.month.rsplit(' ', 1)
+        if len(parts) == 2:
+            book_name = parts[0].upper()
+            chapter_str = f"CHAPTER {parts[1]}"
+        else:
+            book_name = self.month.upper()
+            chapter_str = ""
+
         # Position the textbox in the vertical and horizontal center
         left = Inches(1.0)
-        top = Inches(2.5)
+        top = Inches(2.1) # Adjusted slightly down to center aesthetically
         width = Inches(11.33)
         height = Inches(2.5)
         
@@ -380,13 +416,25 @@ class BibleTitleSlide(Slide):
         text_frame = textbox.text_frame
         text_frame.word_wrap = True
         
-        p = text_frame.paragraphs[0]
-        p.text = self.month  # This holds your chapter title (e.g. "Acts 1")
-        p.font.size = Pt(100) # Nice, large font for the title page
-        p.font.bold = True
-        p.font.name = 'Calibri'
-        p.font.color.rgb = self.color
-        p.alignment = PP_ALIGN.CENTER
+        # Paragraph 1: BOOK (e.g., REVELATION)
+        p1 = text_frame.paragraphs[0]
+        p1.text = book_name  
+        p1.font.size = Pt(88) 
+        p1.font.bold = True
+        p1.font.name = 'Milonga'
+        p1.font.color.rgb = RGBColor(214, 179, 95) # Hex #D6B35F
+        p1.alignment = PP_ALIGN.CENTER
+        
+        # Paragraph 2: CHAPTER {number}
+        if chapter_str:
+            p2 = text_frame.add_paragraph()
+            p2.text = chapter_str
+            p2.font.size = Pt(60)
+            p2.font.bold = True
+            p2.font.name = 'Milonga'
+            p2.font.color.rgb = RGBColor(214, 179, 95) # Hex #D6B35F
+            p2.alignment = PP_ALIGN.CENTER
+            p2.space_before = Pt(10)
 
 class BibleSlide(Slide):
     # Change the arguments list here to match exactly what you pass in
@@ -395,32 +443,16 @@ class BibleSlide(Slide):
         super().__init__(slide, month=chapter_title)
         self.type = "bible_reading"
         self.verses = verses  
-        self.color = RGBColor(40, 40, 40)
+        self.bg_path = ASSETS_DIR / "bible-reading-bg/verses-bg.png"
+        self.add_bg()
         self.add_contents()
-        self.add_chapter_label()
-
-    def add_chapter_label(self) -> None:
-        left = Inches(0.75)
-        top = Inches(0.5)
-        width = Inches(11.83)
-        height = Inches(1.0)
-        
-        textbox = self.slide.shapes.add_textbox(left, top, width, height)
-        text_frame = textbox.text_frame
-        text_frame.word_wrap = True
-        
-        p = text_frame.paragraphs[0]
-        p.text = self.month  # This holds your chapter title (e.g. "Acts 1")
-        p.font.size = Pt(44)
-        p.font.bold = True
-        p.font.name = 'Calibri'
-        p.font.color.rgb = self.color
 
     def add_contents(self):
-        left = Inches(0.75)
-        top = Inches(1.8)
-        width = Inches(11.83)
-        height = Inches(5.0)
+        # Adjusted placement to match the floral container in the background
+        left = Inches(1.3)
+        top = Inches(0.90)
+        width = Inches(10.7)
+        height = Inches(5.5)
         
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
         text_frame = textbox.text_frame
@@ -428,8 +460,23 @@ class BibleSlide(Slide):
 
         for i, verse in enumerate(self.verses):
             p = text_frame.add_paragraph() if i > 0 else text_frame.paragraphs[0]
-            p.text = f"{verse['number']} {verse['text']}"
-            p.font.size = Pt(28)
-            p.font.name = 'Calibri'
-            p.font.color.rgb = self.color
-            p.space_after = Pt(24)
+            
+            p.space_after = Pt(28)
+            p.alignment = PP_ALIGN.LEFT
+            
+            # Run 1: Verse Number (0-padded to 2 digits minimum)
+            padded_number = str(verse['number']).zfill(2)
+            num_run = p.add_run()
+            # Removed the \t (tab) and replaced it with spaces since we can't use hanging indents
+            num_run.text = f"{padded_number}   " 
+            num_run.font.size = Pt(46)
+            num_run.font.bold = True
+            num_run.font.name = 'Milonga'
+            num_run.font.color.rgb = RGBColor(214, 179, 95) # Hex #D6B35F
+            
+            # Run 2: Verse Text
+            text_run = p.add_run()
+            text_run.text = verse['text']
+            text_run.font.size = Pt(35) # Increased significantly for legibility
+            text_run.font.name = 'Adamina'
+            text_run.font.color.rgb = RGBColor(95, 91, 82) # Hex #5F5B52

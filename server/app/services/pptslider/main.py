@@ -1,6 +1,6 @@
 from pptx import Presentation
 from pptx.util import Inches
-from .slide import BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide, UpcomingE, Visitors, BibleSlide, BibleTitleSlide
+from .slide import BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide, UpcomingE, Visitors, BibleSlide, BibleChapterTitleSlide, BibleMainTitleSlide, BibleEndSlide
 import json
 from pathlib import Path
 from datetime import date, timedelta
@@ -81,12 +81,14 @@ def BibleSlider(book_name: str) -> Presentation:
     
     # 3. Iterate through each chapter safely
     # We sort keys by integer so Chapter "10" comes after "9", not "1"
+    BibleMainTitleSlide(prs.slides.add_slide(prs.slide_layouts[6]),"")
     for chapter_num in sorted(chapters_dict.keys(), key=int):
         
         chapter_title = f"{book_name.title()} {chapter_num}"
         
         # Add the Title Page slide for this specific chapter
-        BibleTitleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title)
+        #
+        BibleChapterTitleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title)
         
         # Get raw verses from the dictionary
         raw_verses = chapters_dict[chapter_num]
@@ -126,5 +128,8 @@ def BibleSlider(book_name: str) -> Presentation:
         
         if slide_buffer:
             BibleSlide(prs.slides.add_slide(prs.slide_layouts[6]), chapter_title, slide_buffer)
+        
+
+        BibleEndSlide(prs.slides.add_slide(prs.slide_layouts[6]), "")
             
     return prs
