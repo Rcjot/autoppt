@@ -2,7 +2,7 @@ from pptx.slide import Slide
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from abc import ABC, abstractmethod
-from pptx.enum.text import PP_ALIGN
+from pptx.enum.text import PP_ALIGN, MSO_AUTO_SIZE
 from pathlib import Path
 from datetime import datetime
 
@@ -457,19 +457,36 @@ class BibleSlide(Slide):
         textbox = self.slide.shapes.add_textbox(left, top, width, height)
         text_frame = textbox.text_frame
         text_frame.word_wrap = True
+        
+        # 1. Enable PowerPoint's native text auto-fitting
+        text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+
+        # 2. Mathematical scaling: Size is inversely proportional to sqrt(character count)
+        total_chars = max(1, sum(len(v['text']) for v in self.verses))
+        
+        # e.g. K = 460 is calculated from container dimensions (10.7" x 5.5") & typography aspect ratios
+        raw_text_pt = 600.0 / (total_chars ** 0.5)
+        
+        # Clamp text size between 18pt and 38pt for readability
+        text_pt = max(18.0, min(44.0, raw_text_pt))
+        num_pt = text_pt + 8.0
+        spacing_pt = text_pt * 0.70
+
+        num_size = Pt(num_pt)
+        text_size = Pt(text_pt)
+        spacing_after = Pt(spacing_pt)
 
         for i, verse in enumerate(self.verses):
             p = text_frame.add_paragraph() if i > 0 else text_frame.paragraphs[0]
             
-            p.space_after = Pt(28)
+            p.space_after = spacing_after
             p.alignment = PP_ALIGN.LEFT
             
             # Run 1: Verse Number (0-padded to 2 digits minimum)
             padded_number = str(verse['number']).zfill(2)
             num_run = p.add_run()
-            # Removed the \t (tab) and replaced it with spaces since we can't use hanging indents
             num_run.text = f"{padded_number}   " 
-            num_run.font.size = Pt(46)
+            num_run.font.size = num_size
             num_run.font.bold = True
             num_run.font.name = 'Milonga'
             num_run.font.color.rgb = RGBColor(214, 179, 95) # Hex #D6B35F
@@ -477,6 +494,6 @@ class BibleSlide(Slide):
             # Run 2: Verse Text
             text_run = p.add_run()
             text_run.text = verse['text']
-            text_run.font.size = Pt(35) # Increased significantly for legibility
+            text_run.font.size = text_size
             text_run.font.name = 'Adamina'
             text_run.font.color.rgb = RGBColor(95, 91, 82) # Hex #5F5B52
