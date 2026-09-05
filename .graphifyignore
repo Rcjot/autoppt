@@ -1,0 +1,49 @@
+# .graphifyignore
+node_modules/
+dist/
+*.generated.py
+
+# Only ignore root-level files in client/ and server/, not the src directories
+client/*.*
+client/.env
+client/.gitignore
+client/Dockerfile
+client/README.md
+client/components.json
+client/eslint.config.mjs
+client/next.config.ts
+client/next-env.d.ts
+client/package.json
+client/package-lock.json
+client/postcss.config.mjs
+client/tsconfig.json
+
+server/*.*
+server/.env
+server/.gitignore
+server/alembic.ini
+server/config.py
+server/Pipfile
+server/Pipfile.lock
+server/requirements.txt
+
+# Ignore build artifacts and cache directories
+client/.next/
+client/.vercel/
+client/.turbo/
+server/__pycache__/
+server/app/__pycache__/
+server/app/models/__pycache__/
+server/app/routers/__pycache__/
+server/app/services/__pycache__/
+server/app/services/pptslider/__pycache__/
+server/alembic/__pycache__/
+server/alembic/versions/__pycache__/
+
+# Include source code
+!client/src/
+!client/src/**
+!server/app/
+!server/app/**
+!server/alembic/
+!server/alembic/**
