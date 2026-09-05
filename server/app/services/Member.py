@@ -71,6 +71,9 @@ class MemberService:
                 # Range wraps around the year end
                 stmt = stmt.where((birthday_expr >= start_num) | (birthday_expr <= end_num))
 
+        # Filter by include_birthday = True
+        stmt = stmt.where(Member.include_birthday == True)
+
         stmt = stmt.group_by(month_expr).order_by(month_expr)
 
         bday_celebs = self.session.exec(stmt).all()

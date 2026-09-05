@@ -14,6 +14,7 @@ class MemberBase(SQLModel):
     last_name: str = Field(index=True)
     birthdate: date | None = Field(default=None)
     sex: str
+    include_birthday: bool = Field(default=True)
 
 class Member(MemberBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -46,5 +47,6 @@ class MemberUpdate(MemberBase):
     first_name: str | None = None
     last_name: str | None = None
     sex: str | None = None
+    include_birthday: bool | None = None
 
 
