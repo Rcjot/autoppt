@@ -13,15 +13,14 @@ router = APIRouter()
 @router.get("/")
 def read_marriages(
     session: SessionDep,
-    page: int | None = None,
-    limit: Annotated[int, Query(le=100)] = 3,
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(le=100)] = 10,
     date1: date | None = None,
     date2: date | None = None
-) -> list[dict]:
+) -> dict:
     marriage_service = MarriageService(session)
-    marriages = marriage_service.get_all(date1, date2, limit, page)
-    # marriages = marriage_service.get_marriages_by_month(date1, date2)
-    return marriages
+    result = marriage_service.get_all(date1, date2, limit, page)
+    return result
 
 @router.post("/", response_model=MarriagePublic)
 def create_marriage(marriage : MarriageCreate, session : SessionDep) -> MarriagePublic :

@@ -29,9 +29,31 @@ class MemberService:
                 # Range wraps around the year end
                 stmt = stmt.where((birthday_expr >= start_num) | (birthday_expr <= end_num))
 
-        # stmt = stmt.offset(offset).limit(limit)
+        # Get total count for pagination metadata
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total_count = self.session.exec(count_stmt).one()
+
+        # Apply pagination
+        stmt = stmt.offset(offset).limit(limit)
         members = self.session.exec(stmt).all()
-        return members
+
+        # Calculate pagination metadata
+        total_pages = (total_count + limit - 1) // limit if limit > 0 else 1
+        current_page = page if page else 1
+        has_next = current_page < total_pages
+        has_prev = current_page > 1
+
+        return {
+            "items": members,
+            "meta": {
+                "currentPage": current_page,
+                "pageSize": limit,
+                "totalItems": total_count,
+                "totalPages": total_pages,
+                "hasNext": has_next,
+                "hasPrev": has_prev
+            }
+        }
 
     def get_members_by_month(self, date1, date2) :
 

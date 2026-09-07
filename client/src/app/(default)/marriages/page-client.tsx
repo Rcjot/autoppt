@@ -2,13 +2,30 @@
 
 import * as React from "react";
 import { columns, Marriage } from "./_components/table/columns";
-import { DataTable } from "./_components/table/data-table";
+import { DataTable } from "@/components/data-table/data-table";
 import { MarriageForm } from "@/components/ui/marriage-form";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSearchParams } from "next/navigation";
 
-async function getMarriages(): Promise<Marriage[]> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/marriages/`, {
+interface PaginatedResponse<T> {
+  items: T[];
+  meta: {
+    currentPage: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
+async function getMarriages(page: number, limit: number): Promise<PaginatedResponse<Marriage>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/marriages/?${params.toString()}`, {
     cache: "no-store",
   });
   return res.json();
@@ -22,7 +39,11 @@ async function getMembers(): Promise<{ id: number; first_name: string; last_name
 }
 
 export function MarriagesPageClient() {
-  const [data, setData] = React.useState<Marriage[]>([]);
+  const searchParams = useSearchParams();
+  const page = Number(searchParams.get("page")) || 1;
+  const limit = Number(searchParams.get("limit")) || 10;
+
+  const [data, setData] = React.useState<PaginatedResponse<Marriage> | null>(null);
   const [members, setMembers] = React.useState<{ id: number; first_name: string; last_name: string }[]>([]);
   const [marriageFormOpen, setMarriageFormOpen] = React.useState(false);
   const [editingMarriage, setEditingMarriage] = React.useState<Marriage | null>(null);
@@ -30,9 +51,9 @@ export function MarriagesPageClient() {
   const [refreshKey, setRefreshKey] = React.useState(0);
 
   React.useEffect(() => {
-    getMarriages().then(setData);
+    getMarriages(page, limit).then(setData);
     getMembers().then(setMembers);
-  }, [refreshKey]);
+  }, [page, limit, refreshKey]);
 
   const handleCreate = () => {
     setEditingMarriage(null);
@@ -90,7 +111,15 @@ export function MarriagesPageClient() {
           <Plus className="mr-2 h-4 w-4" /> Add Marriage
         </Button>
       </div>
-      <DataTable columns={tableColumns} data={data} />
+      {data && (
+        <DataTable
+          columns={tableColumns}
+          data={data.items}
+          page={data.meta.currentPage}
+          hasNext={data.meta.hasNext}
+          hasPrev={data.meta.hasPrev}
+        />
+      )}
       <MarriageForm
         open={marriageFormOpen}
         onOpenChange={setMarriageFormOpen}

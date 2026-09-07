@@ -115,7 +115,9 @@ class BirthdaySlide(Slide) :
         # Add bullet points
         for celeb in self.contents:
             p = text_frame.add_paragraph()
-            p.text = f"{datetime.strptime(str(celeb["birthdate"]), "%Y-%m-%d").date().day} - {celeb["first_name"]} {celeb["last_name"]}"
+            birthdate = celeb["birthdate"]
+            day = datetime.strptime(str(birthdate), "%Y-%m-%d").date().day
+            p.text = f"{day} - {celeb['first_name']} {celeb['last_name']}"
             p.font.size = Pt(53)
             # p.font.bold = True
             p.font.name = 'Kristen ITC'
@@ -156,7 +158,9 @@ class WeddingAnnivSlide(Slide) :
 
 
             p = text_frame.add_paragraph()
-            p.text = f"{datetime.strptime(str(celeb["marriage_date"]), "%Y-%m-%d").date().day} - {husband_full} and {wife_full}"
+            marriage_date = celeb["marriage_date"]
+            day = datetime.strptime(str(marriage_date), "%Y-%m-%d").date().day
+            p.text = f"{day} - {husband_full} and {wife_full}"
             p.font.size = Pt(45)
             p.font.bold = True
             p.font.name = 'FangSong'

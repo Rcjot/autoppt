@@ -2,28 +2,49 @@
 
 import * as React from "react";
 import { columns, Member } from "./_components/table/columns";
-import { DataTable } from "./_components/table/data-table";
+import { DataTable } from "@/components/data-table/data-table";
 import { MemberForm } from "@/components/ui/member-form";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSearchParams } from "next/navigation";
 
-async function getMembers(): Promise<Member[]> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/members/`, {
+interface PaginatedResponse<T> {
+  items: T[];
+  meta: {
+    currentPage: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
+async function getMembers(page: number, limit: number): Promise<PaginatedResponse<Member>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/members/?${params.toString()}`, {
     cache: "no-store",
   });
   return res.json();
 }
 
 export function MembersPageClient() {
-  const [data, setData] = React.useState<Member[]>([]);
+  const searchParams = useSearchParams();
+  const page = Number(searchParams.get("page")) || 1;
+  const limit = Number(searchParams.get("limit")) || 10;
+
+  const [data, setData] = React.useState<PaginatedResponse<Member> | null>(null);
   const [memberFormOpen, setMemberFormOpen] = React.useState(false);
   const [editingMember, setEditingMember] = React.useState<Member | null>(null);
   const [isEditing, setIsEditing] = React.useState(false);
   const [refreshKey, setRefreshKey] = React.useState(0);
 
   React.useEffect(() => {
-    getMembers().then(setData);
-  }, [refreshKey]);
+    getMembers(page, limit).then(setData);
+  }, [page, limit, refreshKey]);
 
   const handleCreate = () => {
     setEditingMember(null);
@@ -46,7 +67,7 @@ export function MembersPageClient() {
   }) => {
     const url = isEditing && editingMember
       ? `${process.env.NEXT_PUBLIC_API_URL}/members/${editingMember.id}`
-      : `${process.env.NEXT_PUBLIC_API_URL}/members`;
+      : `${process.env.NEXT_PUBLIC_API_URL}/members/`;
 
     const method = isEditing ? "PATCH" : "POST";
 
@@ -82,7 +103,15 @@ export function MembersPageClient() {
           <Plus className="mr-2 h-4 w-4" /> Add Member
         </Button>
       </div>
-      <DataTable columns={tableColumns} data={data} />
+      {data && (
+        <DataTable
+          columns={tableColumns}
+          data={data.items}
+          page={data.meta.currentPage}
+          hasNext={data.meta.hasNext}
+          hasPrev={data.meta.hasPrev}
+        />
+      )}
       <MemberForm
         open={memberFormOpen}
         onOpenChange={setMemberFormOpen}

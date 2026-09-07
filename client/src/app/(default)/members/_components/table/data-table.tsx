@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/incompatible-library */
 "use client";
 
 import * as React from "react";
@@ -46,6 +47,11 @@ export function DataTable<TData, TValue>({
     [],
   );
 
+  // Reset pagination when data changes to avoid out-of-bounds pageIndex
+  React.useEffect(() => {
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, [data]);
+
   const table = useReactTable({
     data,
     columns,
@@ -58,6 +64,7 @@ export function DataTable<TData, TValue>({
     getFilteredRowModel: getFilteredRowModel(),
     globalFilterFn: "includesString",
     state: { pagination, sorting, globalFilter },
+    initialState: { pagination, sorting, globalFilter },
   });
 
   return (

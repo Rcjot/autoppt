@@ -56,8 +56,12 @@ class MarriageService:
             else:
                 stmt = stmt.where((anniv_expr >= start_num) | (anniv_expr <= end_num))
 
-        # stmt = stmt.order_by(Marriage.marriage_date).offset(offset).limit(limit)
-        stmt = stmt.order_by(Marriage.marriage_date)
+        # Get total count for pagination metadata
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total_count = self.session.exec(count_stmt).one()
+
+        # Apply pagination
+        stmt = stmt.order_by(Marriage.marriage_date).offset(offset).limit(limit)
 
         marriages = self.session.exec(stmt).all()
 
@@ -69,7 +73,24 @@ class MarriageService:
                 "husband": {"id": husband.id, "first_name": husband.first_name, "last_name": husband.last_name},
                 "wife": {"id": wife.id, "first_name": wife.first_name, "last_name": wife.last_name}
             })
-        return results
+
+        # Calculate pagination metadata
+        total_pages = (total_count + limit - 1) // limit if limit > 0 else 1
+        current_page = page if page else 1
+        has_next = current_page < total_pages
+        has_prev = current_page > 1
+
+        return {
+            "items": results,
+            "meta": {
+                "currentPage": current_page,
+                "pageSize": limit,
+                "totalItems": total_count,
+                "totalPages": total_pages,
+                "hasNext": has_next,
+                "hasPrev": has_prev
+            }
+        }
 
     def get_marriages_by_month(self, date1=None, date2=None):
         H = aliased(Member)  # husband

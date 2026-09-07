@@ -20,14 +20,14 @@ def create_member(member : MemberCreate, session : SessionDep) -> MemberPublic :
 @router.get("/")
 def read_members(
     session: SessionDep,
-    page: int | None = None,
-    limit: Annotated[int, Query(le=100)] = 3,
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(le=100)] = 10,
     date1: date | None = None,
     date2: date | None = None
-) -> list[Member]:
+) -> dict:
     member_service = MemberService(session)
-    members = member_service.get_all(date1, date2, limit, page)
-    return members
+    result = member_service.get_all(date1, date2, limit, page)
+    return result
 
 @router.get("/{member_id}", response_model=MemberPublic)
 def read_member(member_id: int, session: SessionDep):
