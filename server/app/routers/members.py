@@ -23,10 +23,11 @@ def read_members(
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(le=100)] = 10,
     date1: date | None = None,
-    date2: date | None = None
+    date2: date | None = None,
+    search: str | None = None
 ) -> dict:
     member_service = MemberService(session)
-    result = member_service.get_all(date1, date2, limit, page)
+    result = member_service.get_all(date1, date2, limit, page, search)
     return result
 
 @router.get("/{member_id}", response_model=MemberPublic)

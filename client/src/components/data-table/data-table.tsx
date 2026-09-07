@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import {
   ColumnDef,
   flexRender,
@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { Input } from "@/components/ui/input";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -26,6 +27,8 @@ interface DataTableProps<TData, TValue> {
   page: number;
   hasNext: boolean;
   hasPrev: boolean;
+  search?: string;
+  onSearch?: (search: string) => void;
   goPage?: (pageNumber: number) => void;
 }
 
@@ -35,6 +38,8 @@ export function DataTable<TData, TValue>({
   page,
   hasNext,
   hasPrev,
+  search = "",
+  onSearch,
   goPage,
 }: DataTableProps<TData, TValue>) {
   const table = useReactTable({
@@ -54,8 +59,34 @@ export function DataTable<TData, TValue>({
       router.push(`${pathname}?${params.toString()}`, { scroll: false });
     });
 
+  const handleSearch = (value: string) => {
+    if (onSearch) {
+      onSearch(value);
+    } else {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) {
+        params.set("search", value);
+      } else {
+        params.delete("search");
+      }
+      params.set("page", "1"); // Reset to first page on search
+      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+    }
+  };
+
   return (
     <div>
+      <div className="flex items-center py-4">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search..."
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
       <div className="overflow-hidden rounded-md border">
         <Table>
           <TableHeader>

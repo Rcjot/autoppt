@@ -9,7 +9,7 @@ class MemberService:
     def __init__(self, session: SessionDep) :
         self.session = session
 
-    def get_all(self, date1, date2, limit, page) :
+    def get_all(self, date1, date2, limit, page, search=None) :
         stmt = select(Member)
 
         offset = (page - 1) * limit if page else 0
@@ -28,6 +28,14 @@ class MemberService:
             else:
                 # Range wraps around the year end
                 stmt = stmt.where((birthday_expr >= start_num) | (birthday_expr <= end_num))
+
+        # Search filter - search in first_name, last_name
+        if search:
+            search_term = f"%{search}%"
+            stmt = stmt.where(
+                (Member.first_name.ilike(search_term)) | 
+                (Member.last_name.ilike(search_term))
+            )
 
         # Get total count for pagination metadata
         count_stmt = select(func.count()).select_from(stmt.subquery())

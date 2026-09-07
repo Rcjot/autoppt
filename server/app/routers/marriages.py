@@ -16,10 +16,11 @@ def read_marriages(
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(le=100)] = 10,
     date1: date | None = None,
-    date2: date | None = None
+    date2: date | None = None,
+    search: str | None = None
 ) -> dict:
     marriage_service = MarriageService(session)
-    result = marriage_service.get_all(date1, date2, limit, page)
+    result = marriage_service.get_all(date1, date2, limit, page, search)
     return result
 
 @router.post("/", response_model=MarriagePublic)

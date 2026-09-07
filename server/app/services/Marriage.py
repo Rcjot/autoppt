@@ -35,7 +35,7 @@ class MarriageService:
 
         return marriage
 
-    def get_all(self, date1, date2, limit, page):
+    def get_all(self, date1, date2, limit, page, search=None):
         H = aliased(Member)
         W = aliased(Member)
 
@@ -55,6 +55,16 @@ class MarriageService:
                 stmt = stmt.where(anniv_expr.between(start_num, end_num))
             else:
                 stmt = stmt.where((anniv_expr >= start_num) | (anniv_expr <= end_num))
+
+        # Search filter - search in husband/wife first_name, last_name
+        if search:
+            search_term = f"%{search}%"
+            stmt = stmt.where(
+                (H.first_name.ilike(search_term)) |
+                (H.last_name.ilike(search_term)) |
+                (W.first_name.ilike(search_term)) |
+                (W.last_name.ilike(search_term))
+            )
 
         # Get total count for pagination metadata
         count_stmt = select(func.count()).select_from(stmt.subquery())
