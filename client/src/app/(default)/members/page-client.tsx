@@ -58,11 +58,11 @@ export function MembersPageClient() {
     setMemberFormOpen(true);
   };
 
-  const handleEdit = (member: Member) => {
+  const handleEdit = React.useCallback((member: Member) => {
     setEditingMember(member);
     setIsEditing(true);
     setMemberFormOpen(true);
-  };
+  }, []);
 
   const handleSubmit = async (formData: {
     first_name: string;

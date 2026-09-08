@@ -42,6 +42,61 @@ interface MarriageColumnsProps {
   onEdit: (marriage: Marriage) => void;
 }
 
+// Action cell component extracted to fix useState in cell function
+function MarriageActionsCell({ marriage, onEdit }: { marriage: Marriage; onEdit: (marriage: Marriage) => void }) {
+  const [open, setOpen] = React.useState(false);
+
+  const handleDelete = async () => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/marriages?husband_id=${marriage.husband.id}&wife_id=${marriage.wife.id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      window.location.reload();
+    }
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="h-8 w-8 p-0">
+            <span className="sr-only">Open menu</span>
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => onEdit(marriage)}>
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setOpen(true)}>Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Are you sure?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete the marriage between {marriage.husband.first_name} {marriage.husband.last_name} and {marriage.wife.first_name} {marriage.wife.last_name}. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export const columns = ({ onEdit }: MarriageColumnsProps): ColumnDef<Marriage>[] => [
   {
     accessorKey: "marriage_date",
@@ -80,58 +135,7 @@ export const columns = ({ onEdit }: MarriageColumnsProps): ColumnDef<Marriage>[]
     id: "actions",
     cell: ({ row }) => {
       const marriage = row.original;
-
-      const [open, setOpen] = React.useState(false);
-
-      const handleDelete = async () => {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/marriages?husband_id=${marriage.husband.id}&wife_id=${marriage.wife.id}`, {
-          method: "DELETE",
-        });
-        if (res.ok) {
-          window.location.reload();
-        }
-        setOpen(false);
-      };
-
-      return (
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => onEdit(marriage)}>
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setOpen(true)}>Delete</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Are you sure?</DialogTitle>
-                <DialogDescription>
-                  This will permanently delete the marriage between {marriage.husband.first_name} {marriage.husband.last_name} and {marriage.wife.first_name} {marriage.wife.last_name}. This action cannot be undone.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="destructive" onClick={handleDelete}>
-                  Delete
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </>
-      );
+      return <MarriageActionsCell marriage={marriage} onEdit={onEdit} />;
     },
   },
 ];

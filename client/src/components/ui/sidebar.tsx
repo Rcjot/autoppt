@@ -606,9 +606,13 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<"div"> & {
   showIcon?: boolean
 }) {
-  // Random width between 50 to 90%.
+  // Random width between 50 to 90% - use stable random via useMemo with empty deps
   const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
+    // Generate a pseudo-random value once during initial render
+    // Using a simple LCG with a fixed seed derived from a stable source
+    const seed = 123456789; // Fixed seed for consistent rendering
+    const randomValue = ((seed * 9301 + 49297) % 233280) / 233280;
+    return `${Math.floor(randomValue * 40) + 50}%`
   }, [])
 
   return (

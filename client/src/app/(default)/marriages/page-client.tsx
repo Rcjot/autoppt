@@ -68,11 +68,11 @@ export function MarriagesPageClient() {
     setMarriageFormOpen(true);
   };
 
-  const handleEdit = (marriage: Marriage) => {
+  const handleEdit = React.useCallback((marriage: Marriage) => {
     setEditingMarriage(marriage);
     setIsEditing(true);
     setMarriageFormOpen(true);
-  };
+  }, []);
 
   const handleSubmit = async (formData: {
     husband_id: number;
