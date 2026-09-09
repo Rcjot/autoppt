@@ -9,6 +9,24 @@ class MemberService:
     def __init__(self, session: SessionDep) :
         self.session = session
 
+    def get_all_flat(self):
+        """Fetches a flat list of all members configured for birthdays."""
+        from sqlmodel import select
+        stmt = select(Member).where(Member.include_birthday == True)
+        members = self.session.exec(stmt).all()
+        
+        # Map to dicts for easy manipulation in the data prep layer
+        return [
+            {
+                "id": m.id,
+                "first_name": m.first_name,
+                "last_name": m.last_name,
+                "birthdate": m.birthdate,
+                "sex": m.sex
+            }
+            for m in members
+        ]
+
     def get_all(self, date1, date2, limit, page, search=None) :
         stmt = select(Member)
 

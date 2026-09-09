@@ -3,7 +3,8 @@ from fastapi.responses import StreamingResponse
 from io import BytesIO
 from pptx import Presentation
 from pptx.util import Inches
-from app.services.pptslider.main import Slider, YearlySlider
+# Import prep_yearly_data alongside YearlySlider
+from app.services.pptslider.main import Slider, YearlySlider, prep_yearly_data, BibleSlider
 from datetime import date
 from sqlmodel import select
 from ..models.member import Member
@@ -46,13 +47,15 @@ def download_yearly_ppt(session: SessionDep, year: int, flower_sponsor: str):
     member_service = MemberService(session)
     marriage_service = MarriageService(session)
     
-    # Get all members and marriages for the entire year
-    date1 = date(year, 1, 1)
-    date2 = date(year, 12, 31)
-    celebs_by_month = member_service.get_members_by_month(date1, date2)
-    annivs_by_month = marriage_service.get_marriages_by_month(date1, date2)
+    # 1. Fetch ALL data flat (UI layer shouldn't do complex DB filtering)
+    all_members = member_service.get_all_flat()
+    all_marriages = marriage_service.get_all_flat()
 
-    gen_ppt = YearlySlider(celebs_by_month, annivs_by_month, flower_sponsor, year)
+    # 2. Prep data into 52 perfect weekly buckets
+    weekly_data = prep_yearly_data(all_members, all_marriages, year)
+
+    # 3. Pass clean data directly to the slider generator
+    gen_ppt = YearlySlider(weekly_data, flower_sponsor, year)
 
     # Save to in-memory BytesIO
     pptx_stream = BytesIO()
@@ -66,9 +69,6 @@ def download_yearly_ppt(session: SessionDep, year: int, flower_sponsor: str):
         headers={"Content-Disposition": f'attachment; filename="yearly_{year}.pptx"'}
     )
 
-
-# Add BibleSlider import to your existing file imports
-from app.services.pptslider.main import Slider, BibleSlider
 
 @router.get("/download_bible_ppt")
 def download_bible_ppt(book: str):

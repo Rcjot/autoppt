@@ -17,6 +17,27 @@ class MarriageService:
     def __init__(self, session: SessionDep) :
         self.session = session
 
+    def get_all_flat(self):
+        """Fetches a flat list of all marriages."""
+        H = aliased(Member)
+        W = aliased(Member)
+
+        stmt = (
+            select(Marriage, H, W)
+            .join(H, Marriage.husband_id == H.id)
+            .join(W, Marriage.wife_id == W.id)
+        )
+        marriages = self.session.exec(stmt).all()
+
+        return [
+            {
+                "marriage_date": m.marriage_date,
+                "husband": {"id": h.id, "first_name": h.first_name, "last_name": h.last_name},
+                "wife": {"id": w.id, "first_name": w.first_name, "last_name": w.last_name}
+            }
+            for m, h, w in marriages
+        ]
+
     def check_married(self, marriage) :
         already_married = self.session.exec(
                 select(exists().where(

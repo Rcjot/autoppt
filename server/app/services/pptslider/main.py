@@ -3,7 +3,7 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.oxml.ns import qn
-from pptx.opc.constants import RELATIONSHIP_TYPE as RT  # Required for internal linking
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from .slide import (
     BirthdaySlide, MonthSlide, WeddingAnnivSlide, FlowerSlide, 
     UpcomingE, Visitors, BibleSlide, BibleChapterTitleSlide, 
@@ -17,7 +17,6 @@ import calendar
 def chunker(data, size=3):
     for i in range(0, len(data), size):
         yield data[i:i + size]
-
 
 def add_internal_link_to_run(run, source_slide, target_slide):
     """
@@ -153,124 +152,157 @@ def BibleSlider(book_name: str) -> Presentation:
     return prs
 
 
-def YearlySlider(celebs_by_month, annivs_by_month, flower_sponsor, year):
-    """
-    Generate a yearly PPT with:
-    - Table of Contents slide(s) organized by month
-    - Weekly announcement slides (MonthSlide, BirthdaySlides, WeddingAnnivSlides, FlowerSlide) for each week
-    - Shared Upcoming Events slide at the end
-    - Shared Visitors slide at the end
-    - Hyperlinks from TOC to weeks, and from weeks to shared slides
-    """
-    prs = Presentation()
-    prs.slide_width = Inches(13.33)
-    prs.slide_height = Inches(7.5)
+# ==========================================
+# DATA PREP LAYER
+# ==========================================
 
-    celebs_lookup = {item["month"]: item["members"] for item in celebs_by_month}
-    annivs_lookup = {item["month"]: item["marriages"] for item in annivs_by_month}
-    weeks = generate_year_weeks(year)
-
-    # Track slide objects for hyperlinking
-    week_month_slides = {}  
-    week_last_slides = {}   
-
-    toc_slide = prs.slides.add_slide(prs.slide_layouts[0])
-    toc_data = [] 
+def generate_year_weeks(year):
+    """Generate (week_start, week_end) safely catching Jan 1-6 partial weeks."""
+    weeks = []
+    current = date(year, 1, 1)
     
-    # Now generate week slides
+    while current.year == year:
+        # Find the next Saturday. weekday(): Mon=0, ..., Sat=5, Sun=6
+        days_to_saturday = (5 - current.weekday()) % 7
+        week_end = current + timedelta(days=days_to_saturday)
+        
+        # Clamp to end of year
+        if week_end.year > year:
+            week_end = date(year, 12, 31)
+            
+        weeks.append((current, week_end))
+        current = week_end + timedelta(days=1)
+        
+    return weeks
+
+def prep_yearly_data(members, marriages, year):
+    """
+    Groups flat database lists into 52 week buckets.
+    Fixes the month-boundary bug by evaluating actual date ranges.
+    """
+    weeks = generate_year_weeks(year)
+    weekly_data = []
+
     for week_num, (week_start, week_end) in enumerate(weeks, 1):
         month_name = week_start.strftime("%B").upper()
         month_abbr = week_start.strftime("%b").upper()
         day_start = week_start.day
         day_end = week_end.day
         
-        week_label = f"{month_abbr}. {day_start} - {day_end}"
+        # Handle label logic dynamically if week straddles two months
+        if week_start.month == week_end.month:
+            week_label = f"{month_abbr}. {day_start} - {day_end}"
+        else:
+            week_end_abbr = week_end.strftime("%b").upper()
+            week_label = f"{month_abbr}. {day_start} - {week_end_abbr}. {day_end}"
+            
+        # 1. Bucket Birthdays
+        week_members = []
+        for m in members:
+            bday = m["birthdate"]
+            if isinstance(bday, str):
+                bday = date.fromisoformat(bday)
+            
+            # Map birthday to THIS year to check against the week's range
+            try:
+                bday_this_year = date(year, bday.month, bday.day)
+            except ValueError:
+                bday_this_year = date(year, 2, 28) # Leap year fallback
+            
+            if week_start <= bday_this_year <= week_end:
+                week_members.append(m)
+                
+        # 2. Bucket Anniversaries
+        week_marriages = []
+        for m in marriages:
+            anniv = m["marriage_date"]
+            if isinstance(anniv, str):
+                anniv = date.fromisoformat(anniv)
+                
+            try:
+                anniv_this_year = date(year, anniv.month, anniv.day)
+            except ValueError:
+                anniv_this_year = date(year, 2, 28)
+                
+            if week_start <= anniv_this_year <= week_end:
+                week_marriages.append(m)
+                
+        weekly_data.append({
+            "week_num": week_num,
+            "month_name": month_name,
+            "week_label": week_label,
+            "week_start": week_start,
+            "birthdays": week_members,
+            "anniversaries": week_marriages
+        })
         
+    return weekly_data
+
+
+# ==========================================
+# PRESENTATION LAYER
+# ==========================================
+
+def YearlySlider(weekly_data, flower_sponsor, year):
+    """
+    Receives pristine pre-grouped weekly data and solely handles PPT generation.
+    """
+    prs = Presentation()
+    prs.slide_width = Inches(13.33)
+    prs.slide_height = Inches(7.5)
+
+    week_month_slides = {}  
+    week_last_slides = {}   
+
+    toc_slide = prs.slides.add_slide(prs.slide_layouts[0])
+    toc_data = [] 
+    
+    # Iterate clean weekly payload
+    for week in weekly_data:
+        week_num = week["week_num"]
+        month_name = week["month_name"]
+        week_label = week["week_label"]
+        week_start = week["week_start"]
+        
+        # Build TOC hierarchy structure
         if not toc_data or toc_data[-1][0] != month_name:
             toc_data.append((month_name, []))
         toc_data[-1][1].append((week_label, week_num))
         
-        # MonthSlide for this week
+        # Month Title Slide
         month_slide = prs.slides.add_slide(prs.slide_layouts[0])
         week_month_slides[week_num] = month_slide
         MonthSlide(month_slide, month_name, week_label)
         
-        # Birthday slides for this week
-        month_members = celebs_lookup.get(month_name, [])
-        week_members = filter_members_by_week(month_members, week_start, week_end)
-        chunked_celebs = chunker(week_members, 3)
-        for chunk in chunked_celebs:
+        # Birthday Slides
+        for chunk in chunker(week["birthdays"], 3):
             BirthdaySlide(prs.slides.add_slide(prs.slide_layouts[1]), month_name, chunk)
         
-        # Wedding anniversary slides for this week
-        month_marriages = annivs_lookup.get(month_name, [])
-        week_marriages = filter_marriages_by_week(month_marriages, week_start, week_end)
-        chunked_annivs = chunker(week_marriages, 3)
-        for chunk in chunked_annivs:
+        # Anniversary Slides
+        for chunk in chunker(week["anniversaries"], 3):
             WeddingAnnivSlide(prs.slides.add_slide(prs.slide_layouts[4]), month_name, chunk)
         
-        # Flower slide for this week
-        flower_date = week_start + timedelta(days=7)
+        # Flower Slide (Calculate Sunday of this week for formatting label safely)
+        days_until_sunday = (6 - week_start.weekday()) % 7
+        flower_date = week_start + timedelta(days=days_until_sunday)
         flower_slide = prs.slides.add_slide(prs.slide_layouts[5])
         week_last_slides[week_num] = flower_slide
         FlowerSlide(flower_slide, flower_date.strftime("%B %-d"), flower_sponsor)
     
-    # Create shared slides
+    # Shared Ending Slides
     upcoming_slide = prs.slides.add_slide(prs.slide_layouts[6])
     UpcomingE(upcoming_slide, str(year), "Upcoming Events for the Year")
     
     visitors_slide = prs.slides.add_slide(prs.slide_layouts[7])
     Visitors(visitors_slide, str(year), "Visitors for the Year")
     
-    # Now update the TOC slide with hyperlinks
+    # Navigation Linking
     update_toc_slide(toc_slide, toc_data, week_month_slides, prs)
     
-    # Add navigation links
     for week_num, last_slide in week_last_slides.items():
         add_navigation_footer(last_slide, upcoming_slide, visitors_slide, prs)
     
     return prs
-
-
-def generate_year_weeks(year):
-    weeks = []
-    jan1 = date(year, 1, 1)
-    days_until_sunday = (6 - jan1.weekday()) % 7
-    first_sunday = jan1 + timedelta(days=days_until_sunday)
-    
-    current = first_sunday
-    while current.year == year:
-        week_end = current + timedelta(days=6)
-        if week_end.year > year:
-            week_end = date(year, 12, 31)
-        weeks.append((current, week_end))
-        current += timedelta(days=7)
-    
-    return weeks
-
-
-def filter_members_by_week(members, week_start, week_end):
-    result = []
-    for m in members:
-        bday = m["birthdate"]
-        if isinstance(bday, str):
-            bday = date.fromisoformat(bday)
-        bday_this_year = date(week_start.year, bday.month, bday.day)
-        if week_start <= bday_this_year <= week_end:
-            result.append(m)
-    return result
-
-
-def filter_marriages_by_week(marriages, week_start, week_end):
-    result = []
-    for m in marriages:
-        anniv = m["marriage_date"]
-        if isinstance(anniv, str):
-            anniv = date.fromisoformat(anniv)
-        anniv_this_year = date(week_start.year, anniv.month, anniv.day)
-        if week_start <= anniv_this_year <= week_end:
-            result.append(m)
-    return result
 
 
 def update_toc_slide(toc_slide, toc_data, week_month_slides, prs):
