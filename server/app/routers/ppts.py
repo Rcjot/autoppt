@@ -3,7 +3,7 @@ from fastapi.responses import StreamingResponse
 from io import BytesIO
 from pptx import Presentation
 from pptx.util import Inches
-from app.services.pptslider.main import Slider
+from app.services.pptslider.main import Slider, YearlySlider
 from datetime import date
 from sqlmodel import select
 from ..models.member import Member
@@ -39,7 +39,33 @@ def download_ppt(session: SessionDep, date1 : date, date2 : date, flower_sponsor
         headers={"Content-Disposition": 'attachment; filename="generated.pptx"'}
     )
 
-# @router.post("/download_ppt")
+
+@router.get("/download_yearly_ppt")
+def download_yearly_ppt(session: SessionDep, year: int, flower_sponsor: str):
+
+    member_service = MemberService(session)
+    marriage_service = MarriageService(session)
+    
+    # Get all members and marriages for the entire year
+    date1 = date(year, 1, 1)
+    date2 = date(year, 12, 31)
+    celebs_by_month = member_service.get_members_by_month(date1, date2)
+    annivs_by_month = marriage_service.get_marriages_by_month(date1, date2)
+
+    gen_ppt = YearlySlider(celebs_by_month, annivs_by_month, flower_sponsor, year)
+
+    # Save to in-memory BytesIO
+    pptx_stream = BytesIO()
+    gen_ppt.save(pptx_stream)
+    pptx_stream.seek(0)  # Important: rewind to start
+
+    # Return as downloadable file
+    return StreamingResponse(
+        pptx_stream,
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={"Content-Disposition": f'attachment; filename="yearly_{year}.pptx"'}
+    )
+
 
 # Add BibleSlider import to your existing file imports
 from app.services.pptslider.main import Slider, BibleSlider

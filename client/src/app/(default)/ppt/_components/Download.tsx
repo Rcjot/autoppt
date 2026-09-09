@@ -5,7 +5,7 @@ import { DatePicker } from "./calendar";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon, Calendar, CalendarDays } from "lucide-react";
 
 function formatdate(date: Date | null) {
   return date
@@ -36,6 +36,7 @@ export function Download() {
   const [date2, setDate2] = useState<Date>(saturday);
   const [submittedDate1, setSubmittedDate1] = useState<Date | null>(null);
   const [submittedDate2, setSubmittedDate2] = useState<Date | null>(null);
+  const [submittedYear, setSubmittedYear] = useState<number | null>(null);
 
   const [fileURL, setFileURL] = useState<string | null>(null);
 
@@ -44,6 +45,12 @@ export function Download() {
   const [loading, setLoading] = useState(false);
 
   const [flowerSponsor, setFlowerSponsor] = useState<string>("");
+  
+  // Mode: "weekly" or "yearly"
+  const [mode, setMode] = useState<"weekly" | "yearly">("weekly");
+  
+  // Year selector for yearly mode
+  const [year, setYear] = useState<number>(today.getFullYear());
 
   function setDefault() {
     setDate1(sunday);
@@ -58,26 +65,38 @@ export function Download() {
     setFileURL(null);
     setError("");
     e.preventDefault();
-    if (date1 >= date2) {
-      setError("invalid range");
-      setLoading(false);
-      return;
+    
+    if (mode === "weekly") {
+      if (date1 >= date2) {
+        setError("invalid range");
+        setLoading(false);
+        return;
+      }
     }
 
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt?date1=${formatDateSubmit(date1)}&date2=${formatDateSubmit(date2)}&flower_sponsor=${flowerSponsor}`,
-      {
-        cache: "no-store",
-      },
-    );
+    let endpoint: string;
+    let downloadFilename: string;
+    
+    if (mode === "weekly") {
+      endpoint = `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt?date1=${formatDateSubmit(date1)}&date2=${formatDateSubmit(date2)}&flower_sponsor=${flowerSponsor}`;
+      downloadFilename = `${formatdate(date1)}_${formatdate(date2)}`;
+      setSubmittedDate1(date1);
+      setSubmittedDate2(date2);
+    } else {
+      endpoint = `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_yearly_ppt?year=${year}&flower_sponsor=${flowerSponsor}`;
+      downloadFilename = `yearly_${year}`;
+      setSubmittedYear(year);
+    }
+
+    const res = await fetch(endpoint, {
+      cache: "no-store",
+    });
 
     if (!res.ok) throw new Error("failed to download file");
 
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);
     setFileURL(url);
-    setSubmittedDate1(date1);
-    setSubmittedDate2(date2);
     setLoading(false);
   }
 
@@ -87,21 +106,71 @@ export function Download() {
   return (
     <>
       <form onSubmit={submitDateRange} className="flex flex-col gap-2 w-fit">
-        <h1>Announcement Ppt</h1>
-        <div className="flex gap-3">
-          <DatePicker date={date1} setDate={setDate1} />
-
-          <DatePicker date={date2} setDate={setDate2} />
+        <div className="flex items-center gap-4">
+          <h1>Announcement Ppt</h1>
+          {/* Mode Toggle */}
+          <div className="flex gap-2 bg-gray-100 rounded-lg p-1">
+            <button
+              type="button"
+              onClick={() => setMode("weekly")}
+              className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                mode === "weekly"
+                  ? "bg-white shadow-sm text-gray-900"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              <CalendarDays className="w-4 h-4 inline mr-1" />
+              Weekly
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("yearly")}
+              className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                mode === "yearly"
+                  ? "bg-white shadow-sm text-gray-900"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              <Calendar className="w-4 h-4 inline mr-1" />
+              Yearly
+            </button>
+          </div>
         </div>
-        <Button
-          type="button"
-          size="xs"
-          className="w-fit cursor-pointer"
-          variant="outline"
-          onClick={setDefault}
-        >
-          set dates for next week
-        </Button>
+
+        {mode === "weekly" ? (
+          <>
+            <div className="flex gap-3">
+              <DatePicker date={date1} setDate={setDate1} />
+              <DatePicker date={date2} setDate={setDate2} />
+            </div>
+            <Button
+              type="button"
+              size="xs"
+              className="w-fit cursor-pointer"
+              variant="outline"
+              onClick={setDefault}
+            >
+              set dates for next week
+            </Button>
+          </>
+        ) : (
+          <>
+            <Field>
+              <FieldLabel htmlFor="year-input">Year</FieldLabel>
+              <Input
+                id="year-input"
+                type="number"
+                placeholder="Enter year (e.g., 2025)"
+                value={year}
+                onChange={(e) => setYear(parseInt(e.target.value) || today.getFullYear())}
+                className="max-w-fit w-[150px]"
+                required
+                min={2020}
+                max={2030}
+              />
+            </Field>
+          </>
+        )}
 
         <span className="text-red-800">{error}</span>
         <Field>
@@ -116,11 +185,10 @@ export function Download() {
             required
           />
         </Field>
-        <Button className="w-fit mt-5 cursor-pointer ">
+        <Button className="w-fit mt-5 cursor-pointer " type="submit">
           {!loading ? "Generate Ppt" : "Generating..."}
         </Button>
       </form>
-      {/* {fileURL && <a href={fileURL}>Download File</a>} */}
       {fileURL && (
         <Button
           asChild
@@ -130,11 +198,15 @@ export function Download() {
         >
           <a
             href={fileURL}
-            download={`${sdate1}_${sdate2}`}
+            download={
+              mode === "weekly"
+                ? `${sdate1}_${sdate2}`
+                : `yearly_${submittedYear}`
+            }
             className="flex items-center mt-3 gap-2"
           >
             <DownloadIcon className="w-4 h-4" />
-            {sdate1}_{sdate2}.pptx
+            {mode === "weekly" ? `${sdate1}_${sdate2}.pptx` : `yearly_${submittedYear}.pptx`}
           </a>
         </Button>
       )}
