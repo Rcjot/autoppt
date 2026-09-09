@@ -184,17 +184,16 @@ def prep_yearly_data(members, marriages, year):
     weekly_data = []
 
     for week_num, (week_start, week_end) in enumerate(weeks, 1):
-        month_name = week_start.strftime("%B").upper()
-        month_abbr = week_start.strftime("%b").upper()
+        month_name = week_start.strftime("%B")
         day_start = week_start.day
         day_end = week_end.day
         
         # Handle label logic dynamically if week straddles two months
         if week_start.month == week_end.month:
-            week_label = f"{month_abbr}. {day_start} - {day_end}"
+            week_label = f"{day_start} - {day_end}"
         else:
             week_end_abbr = week_end.strftime("%b").upper()
-            week_label = f"{month_abbr}. {day_start} - {week_end_abbr}. {day_end}"
+            week_label = f"{day_start} - {week_end_abbr} {day_end}"
             
         # 1. Bucket Birthdays
         week_members = []
@@ -306,6 +305,7 @@ def YearlySlider(weekly_data, flower_sponsor, year):
 
 
 def update_toc_slide(toc_slide, toc_data, week_month_slides, prs):
+    """Update the TOC slide with a clean 4-column layout for the year (3 months per column)."""
     # Clear existing shapes on TOC slide
     for shape in list(toc_slide.shapes):
         sp = shape._element
@@ -320,73 +320,85 @@ def update_toc_slide(toc_slide, toc_data, week_month_slides, prs):
     
     # Title
     left = Inches(1)
-    top = Inches(0.3)
-    width = Inches(11)
-    height = Inches(1)
+    top = Inches(0.4)
+    width = Inches(5.33)
+    height = Inches(0.8)
     textbox = toc_slide.shapes.add_textbox(left, top, width, height)
     text_frame = textbox.text_frame
     text_frame.word_wrap = True
     p = text_frame.paragraphs[0]
     p.text = "TABLE OF CONTENTS"
-    p.font.size = Pt(60)
+    p.font.size = Pt(40)
     p.font.bold = True
     p.font.name = "Calibri"
     p.font.color.rgb = RGBColor(35, 101, 167)
     p.alignment = PP_ALIGN.CENTER
     
-    # TOC entries 
-    left = Inches(1)
-    top = Inches(1.5)
-    width = Inches(11)
-    height = Inches(5.5)
-    textbox = toc_slide.shapes.add_textbox(left, top, width, height)
-    text_frame = textbox.text_frame
-    text_frame.word_wrap = True
+    # Split the months into 4 equal columns (3 months per column)
+    columns_data = [
+        toc_data[0:3],   # Column 1: Jan, Feb, Mar
+        toc_data[3:6],   # Column 2: Apr, May, Jun
+        toc_data[6:9],   # Column 3: Jul, Aug, Sep
+        toc_data[9:12]   # Column 4: Oct, Nov, Dec
+    ]
     
-    first_para = True
-    for month_name, week_entries in toc_data:
-        if not first_para:
-            p = text_frame.add_paragraph()
-            p.space_before = Pt(12)
-        else:
-            p = text_frame.paragraphs[0]
-            first_para = False
+    # Precise horizontal positions for 4 columns across the 13.33" slide width
+    col_lefts = [Inches(2.6), Inches(5.1), Inches(7.6), Inches(10.2)]
+    col_width = Inches(2.7)
+    col_height = Inches(5.8)
+    
+    for i, months_subset in enumerate(columns_data):
+        if not months_subset:
+            continue
+            
+        col_box = toc_slide.shapes.add_textbox(col_lefts[i], Inches(1.3), col_width, col_height)
+        tf = col_box.text_frame
+        tf.word_wrap = True
+        
+        first_para = True
+        for month_name, week_entries in months_subset:
+            if not first_para:
+                p = tf.add_paragraph()
+                p.space_before = Pt(4)
+            else:
+                p = tf.paragraphs[0]
+                first_para = False
 
-        p.text = month_name
-        p.font.size = Pt(32)
-        p.font.bold = True
-        p.font.name = "Calibri"
-        p.font.color.rgb = RGBColor(35, 101, 167)
-        p.alignment = PP_ALIGN.LEFT
-        p.space_after = Pt(6)
-
-        # Week entries
-        for week_label, week_num in week_entries:
-            p = text_frame.add_paragraph()
-            p.text = f"  {week_label}"
-            
-            # Using run-level formatting to overwrite default PowerPoint hyperlink styles
-            run = p.runs[0]
-            
-            # Wire up internal link
-            target_slide = week_month_slides.get(week_num)
-            if target_slide:
-                add_internal_link_to_run(run, toc_slide, target_slide)
-                
-            # Apply styling directly to the run so the hyperlink takes our format
-            run.font.size = Pt(24)
-            run.font.name = "Calibri"
-            run.font.color.rgb = RGBColor(3, 59, 134)
-            run.font.underline = False
-            
+            # Month Header
+            p.text = month_name
+            p.font.size = Pt(16)
+            p.font.bold = True
+            p.font.name = "Calibri"
+            p.font.color.rgb = RGBColor(35, 101, 167)
             p.alignment = PP_ALIGN.LEFT
-            p.space_after = Pt(3)
+            p.space_after = Pt(1)
+
+            # Week entries under this month
+            for week_label, week_num in week_entries:
+                p = tf.add_paragraph()
+                p.text = f"  {week_label}"
+                
+                run = p.runs[0]
+                
+                # Assign internal slide hyperlink
+                target_slide = week_month_slides.get(week_num)
+                if target_slide:
+                    add_internal_link_to_run(run, toc_slide, target_slide)
+                    
+                # Styling for individual week links (compact to fit columns)
+                run.font.size = Pt(12)
+                run.font.name = "Calibri"
+                run.font.color.rgb = RGBColor(3, 59, 134)
+                run.font.underline = False
+                
+                p.alignment = PP_ALIGN.LEFT
+                p.space_after = Pt(0)
 
 
 def add_navigation_footer(slide, upcoming_slide, visitors_slide, prs):
     """Add a footer with hyperlinks to Upcoming Events and Visitors slides."""
-    left = Inches(0.5)
-    top = Inches(6.5)
+    left = Inches(12.5)
+    top = Inches(7.0)
     width = Inches(12)
     height = Inches(0.8)
 
@@ -396,7 +408,7 @@ def add_navigation_footer(slide, upcoming_slide, visitors_slide, prs):
 
     # Upcoming Events link
     p = text_frame.paragraphs[0]
-    p.text = "📅 Upcoming Events"
+    p.text = ">"
     run = p.runs[0]
     
     add_internal_link_to_run(run, slide, upcoming_slide)
@@ -408,16 +420,16 @@ def add_navigation_footer(slide, upcoming_slide, visitors_slide, prs):
     run.font.underline = False
     p.alignment = PP_ALIGN.LEFT
     
-    # Visitors link
-    p2 = text_frame.add_paragraph()
-    p2.text = "👥 Visitors"
-    run2 = p2.runs[0]
-    
-    add_internal_link_to_run(run2, slide, visitors_slide)
-    
-    run2.font.size = Pt(18)
-    run2.font.bold = True
-    run2.font.name = "Calibri"
-    run2.font.color.rgb = RGBColor(0, 0, 0)
-    run2.font.underline = False
-    p2.alignment = PP_ALIGN.LEFT
+    # # Visitors link
+    # p2 = text_frame.add_paragraph()
+    # p2.text = "👥 Visitors"
+    # run2 = p2.runs[0]
+    #
+    # add_internal_link_to_run(run2, slide, visitors_slide)
+    #
+    # run2.font.size = Pt(18)
+    # run2.font.bold = True
+    # run2.font.name = "Calibri"
+    # run2.font.color.rgb = RGBColor(0, 0, 0)
+    # run2.font.underline = False
+    # p2.alignment = PP_ALIGN.LEFT
