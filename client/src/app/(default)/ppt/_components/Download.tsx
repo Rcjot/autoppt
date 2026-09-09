@@ -46,13 +46,13 @@ export function Download() {
   const [loading, setLoading] = useState(false);
 
   const [flowerSponsor, setFlowerSponsor] = useState<string>("");
-  
+
   // Mode: "weekly" or "yearly"
   const [mode, setMode] = useState<"weekly" | "yearly">("weekly");
-  
+
   // Year selector for yearly mode
   const [year, setYear] = useState<number>(today.getFullYear());
-  
+
   // Yearly sponsors state
   const [yearlySponsors, setYearlySponsors] = useState<SponsorWeek[]>([]);
 
@@ -69,7 +69,7 @@ export function Download() {
     setFileURL(null);
     setError("");
     e.preventDefault();
-    
+
     if (mode === "weekly") {
       if (date1 >= date2) {
         setError("invalid range");
@@ -79,19 +79,16 @@ export function Download() {
     }
 
     let endpoint: string;
-    let downloadFilename: string;
-    
+
     if (mode === "weekly") {
       endpoint = `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_ppt?date1=${formatDateSubmit(date1)}&date2=${formatDateSubmit(date2)}&flower_sponsor=${flowerSponsor}`;
-      downloadFilename = `${formatdate(date1)}_${formatdate(date2)}`;
       setSubmittedDate1(date1);
       setSubmittedDate2(date2);
     } else {
       // Use POST with JSON body for yearly mode
       endpoint = `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_yearly_ppt`;
-      downloadFilename = `yearly_${year}`;
       setSubmittedYear(year);
-      
+
       const response = await fetch(endpoint, {
         method: "POST",
         headers: {
@@ -99,7 +96,10 @@ export function Download() {
         },
         body: JSON.stringify({
           year,
-          sponsors: yearlySponsors.map(s => ({ sunday: s.sunday, sponsor: s.sponsor })),
+          sponsors: yearlySponsors.map((s) => ({
+            sunday: s.sunday,
+            sponsor: s.sponsor,
+          })),
         }),
         cache: "no-store",
       });
@@ -187,7 +187,9 @@ export function Download() {
                 type="number"
                 placeholder="Enter year (e.g., 2025)"
                 value={year}
-                onChange={(e) => setYear(parseInt(e.target.value) || today.getFullYear())}
+                onChange={(e) =>
+                  setYear(parseInt(e.target.value) || today.getFullYear())
+                }
                 className="max-w-fit w-[150px]"
                 required
                 min={2020}
@@ -198,10 +200,12 @@ export function Download() {
         )}
 
         <span className="text-red-800">{error}</span>
-        
+
         {mode === "weekly" ? (
           <Field>
-            <FieldLabel htmlFor="input-field-username">Flower Sponsor</FieldLabel>
+            <FieldLabel htmlFor="input-field-username">
+              Flower Sponsor
+            </FieldLabel>
             <Input
               id="flower-sponsor"
               type="text"
@@ -215,11 +219,13 @@ export function Download() {
         ) : (
           <FlowerSponsorEditor
             year={year}
-            initialSponsors={yearlySponsors.length > 0 ? yearlySponsors : undefined}
+            initialSponsors={
+              yearlySponsors.length > 0 ? yearlySponsors : undefined
+            }
             onChange={setYearlySponsors}
           />
         )}
-        
+
         <Button className="w-fit mt-5 cursor-pointer " type="submit">
           {!loading ? "Generate Ppt" : "Generating..."}
         </Button>
@@ -241,7 +247,9 @@ export function Download() {
             className="flex items-center mt-3 gap-2"
           >
             <DownloadIcon className="w-4 h-4" />
-            {mode === "weekly" ? `${sdate1}_${sdate2}.pptx` : `yearly_${submittedYear}.pptx`}
+            {mode === "weekly"
+              ? `${sdate1}_${sdate2}.pptx`
+              : `yearly_${submittedYear}.pptx`}
           </a>
         </Button>
       )}

@@ -10,15 +10,9 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import {
-  Textarea,
-} from "@/components/ui/textarea";
-import {
-  Input,
-} from "@/components/ui/input";
-import {
-  Label,
-} from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   DownloadIcon,
   UploadIcon,
@@ -43,7 +37,9 @@ interface FlowerSponsorEditorProps {
 }
 
 function formatMonth(monthIndex: number): string {
-  return new Date(2000, monthIndex, 1).toLocaleString("default", { month: "long" });
+  return new Date(2000, monthIndex, 1).toLocaleString("default", {
+    month: "long",
+  });
 }
 
 function getWeekLabel(weekStart: Date, weekEnd: Date): string {
@@ -51,52 +47,65 @@ function getWeekLabel(weekStart: Date, weekEnd: Date): string {
   const dayEnd = weekEnd.getDate();
   const monthStart = weekStart.toLocaleString("default", { month: "short" });
   const monthEnd = weekEnd.toLocaleString("default", { month: "short" });
-  
+
   if (weekStart.getMonth() === weekEnd.getMonth()) {
     return `${monthStart} ${dayStart} - ${dayEnd}`;
   }
   return `${monthStart} ${dayStart} - ${monthEnd} ${dayEnd}`;
 }
 
-function generateYearWeeks(year: number): { weekStart: Date; weekEnd: Date; nextSunday: Date }[] {
+function generateYearWeeks(
+  year: number,
+): { weekStart: Date; weekEnd: Date; nextSunday: Date }[] {
   const weeks: { weekStart: Date; weekEnd: Date; nextSunday: Date }[] = [];
   let current = new Date(year, 0, 1); // Jan 1
-  
+
   while (current.getFullYear() === year) {
     // Find next Saturday (week end)
     const daysToSaturday = (6 - current.getDay()) % 7; // Sun=0, Sat=6
     const weekEnd = new Date(current);
     weekEnd.setDate(current.getDate() + daysToSaturday);
-    
+
     // Clamp to end of year
     if (weekEnd.getFullYear() > year) {
       weekEnd.setFullYear(year, 11, 31);
     }
-    
+
     // Find NEXT Sunday after the announcement week (week_end + 1 day)
     const nextSunday = new Date(weekEnd);
     nextSunday.setDate(weekEnd.getDate() + 1);
-    
+
     weeks.push({ weekStart: new Date(current), weekEnd, nextSunday });
     current = new Date(weekEnd);
     current.setDate(weekEnd.getDate() + 1);
   }
-  
+
   return weeks;
+}
+
+function formatLocalDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function getDefaultSponsors(year: number): SponsorWeek[] {
   const weeks = generateYearWeeks(year);
   return weeks.map((w, i) => ({
     week: i + 1,
-    sunday: w.nextSunday.toISOString().split("T")[0],
+    sunday: formatLocalDate(w.nextSunday),
     month: formatMonth(w.nextSunday.getMonth()),
     label: getWeekLabel(w.weekStart, w.weekEnd),
     sponsor: "",
   }));
 }
 
-export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerSponsorEditorProps) {
+export function FlowerSponsorEditor({
+  year,
+  initialSponsors,
+  onChange,
+}: FlowerSponsorEditorProps) {
   const [sponsors, setSponsors] = useState<SponsorWeek[]>(() => {
     if (initialSponsors && initialSponsors.length > 0) {
       return initialSponsors;
@@ -123,10 +132,17 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
 
   // Generate JSON for export
   const exportJson = useMemo(() => {
-    return JSON.stringify({
-      year,
-      sponsors: sponsors.map(s => ({ sunday: s.sunday, sponsor: s.sponsor })),
-    }, null, 2);
+    return JSON.stringify(
+      {
+        year,
+        sponsors: sponsors.map((s) => ({
+          sunday: s.sunday,
+          sponsor: s.sponsor,
+        })),
+      },
+      null,
+      2,
+    );
   }, [year, sponsors]);
 
   // Handle JSON import
@@ -139,9 +155,14 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
       if (parsed.year !== year) {
         throw new Error(`Year mismatch: expected ${year}, got ${parsed.year}`);
       }
-      
-      const sponsorMap = new Map<string, string>(parsed.sponsors.map((s: any) => [s.sunday, s.sponsor]));
-      const updated = sponsors.map(s => ({
+
+      const sponsorMap = new Map<string, string>(
+        parsed.sponsors.map((s: { sunday: string; sponsor: string }) => [
+          s.sunday,
+          s.sponsor,
+        ]),
+      );
+      const updated = sponsors.map((s) => ({
         ...s,
         sponsor: sponsorMap.get(s.sunday) || "",
       }));
@@ -161,9 +182,9 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
 
   // Handle cell edit save
   const handleEditSave = (week: number) => {
-    setSponsors(prev => prev.map((s, i) => 
-      i + 1 === week ? { ...s, sponsor: editValue } : s
-    ));
+    setSponsors((prev) =>
+      prev.map((s, i) => (i + 1 === week ? { ...s, sponsor: editValue } : s)),
+    );
     setEditingWeek(null);
   };
 
@@ -173,12 +194,15 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
   };
 
   // Handle paste (for bulk paste from Excel)
-  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>, startWeek: number) => {
+  const handlePaste = (
+    e: React.ClipboardEvent<HTMLDivElement>,
+    startWeek: number,
+  ) => {
     e.preventDefault();
     const text = e.clipboardData.getData("text");
     const lines = text.trim().split("\n");
-    
-    setSponsors(prev => {
+
+    setSponsors((prev) => {
       const next = [...prev];
       lines.forEach((line, i) => {
         const weekIndex = startWeek - 1 + i;
@@ -192,7 +216,10 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, week: number) => {
+  const handleKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    week: number,
+  ) => {
     if (e.key === "Enter") {
       handleEditSave(week);
     } else if (e.key === "Escape") {
@@ -204,8 +231,10 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
-        <Label className="font-medium text-sm">Flower Sponsors for {year}</Label>
-        
+        <Label className="font-medium text-sm">
+          Flower Sponsors for {year}
+        </Label>
+
         <Button
           variant="outline"
           size="sm"
@@ -218,7 +247,7 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
           <DownloadIcon className="w-4 h-4" />
           Export JSON
         </Button>
-        
+
         <Button
           variant="outline"
           size="sm"
@@ -282,8 +311,12 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
                 )}
               </div>
               <div className="flex gap-2 justify-end pt-2 border-t">
-                <Button variant="outline" onClick={() => setShowJson(false)}>Cancel</Button>
-                <Button onClick={handleJsonImport} disabled={!jsonText.trim()}>Import</Button>
+                <Button variant="outline" onClick={() => setShowJson(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleJsonImport} disabled={!jsonText.trim()}>
+                  Import
+                </Button>
               </div>
             </div>
           </div>
@@ -303,16 +336,25 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sponsors.map((s, i) => (
+            {sponsors.map((s) => (
               <TableRow key={s.week}>
                 <TableCell className="text-center text-muted-foreground font-mono text-sm">
                   {s.week}
                 </TableCell>
                 <TableCell className="text-center font-mono text-sm">
                   <CalendarIcon className="w-4 h-4 inline mr-1 text-muted-foreground" />
-                  {new Date(s.sunday).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  {(() => {
+                    // Safely parse "YYYY-MM-DD" into a local date object
+                    const [y, m, d] = s.sunday.split("-").map(Number);
+                    return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    });
+                  })()}
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">{s.month}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {s.month}
+                </TableCell>
                 <TableCell className="text-sm font-mono">{s.label}</TableCell>
                 <TableCell className="p-1">
                   {editingWeek === s.week ? (
@@ -332,7 +374,9 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
                       onPaste={(e) => handlePaste(e, s.week)}
                     >
                       {s.sponsor || (
-                        <span className="text-muted-foreground text-sm italic">Click to edit / Paste from Excel</span>
+                        <span className="text-muted-foreground text-sm italic">
+                          Click to edit / Paste from Excel
+                        </span>
                       )}
                     </div>
                   )}
@@ -341,22 +385,24 @@ export function FlowerSponsorEditor({ year, initialSponsors, onChange }: FlowerS
             ))}
           </TableBody>
         </Table>
-        
+
         {/* Sticky hint at bottom */}
         <div className="px-4 py-2 bg-muted/50 border-t text-xs text-muted-foreground">
-          💡 Tip: Copy a column from Excel/Google Sheets → click any Sponsor cell → Paste (Ctrl+V) to fill multiple weeks at once
+          💡 Tip: Copy a column from Excel/Google Sheets → click any Sponsor
+          cell → Paste (Ctrl+V) to fill multiple weeks at once
         </div>
       </div>
 
       {/* Summary */}
       <div className="flex items-center gap-4 text-sm text-muted-foreground">
         <span>
-          {sponsors.filter(s => s.sponsor.trim()).length} / {sponsors.length} weeks assigned
+          {sponsors.filter((s) => s.sponsor.trim()).length} / {sponsors.length}{" "}
+          weeks assigned
         </span>
-        {sponsors.some(s => !s.sponsor.trim()) && (
+        {sponsors.some((s) => !s.sponsor.trim()) && (
           <span className="text-amber-600 flex items-center gap-1">
             <AlertCircleIcon className="w-3 h-3" />
-            Some weeks empty — will show "TBD" in PPT
+            Some weeks empty — will show &quot;TBD&quot; in PPT
           </span>
         )}
       </div>
