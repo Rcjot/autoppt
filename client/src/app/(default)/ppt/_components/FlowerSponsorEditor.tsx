@@ -237,6 +237,7 @@ export function FlowerSponsorEditor({
 
         <Button
           variant="outline"
+          type="button"
           size="sm"
           onClick={() => {
             setJsonText(exportJson);
@@ -249,6 +250,7 @@ export function FlowerSponsorEditor({
         </Button>
 
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => setShowJson(true)}
@@ -259,6 +261,7 @@ export function FlowerSponsorEditor({
         </Button>
 
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => {
@@ -284,6 +287,7 @@ export function FlowerSponsorEditor({
             <div className="flex items-center justify-between p-4 border-b">
               <h3 className="text-lg font-semibold">Import / Export JSON</h3>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowJson(false)}
@@ -311,10 +315,18 @@ export function FlowerSponsorEditor({
                 )}
               </div>
               <div className="flex gap-2 justify-end pt-2 border-t">
-                <Button variant="outline" onClick={() => setShowJson(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowJson(false)}
+                >
                   Cancel
                 </Button>
-                <Button onClick={handleJsonImport} disabled={!jsonText.trim()}>
+                <Button
+                  type="button"
+                  onClick={handleJsonImport}
+                  disabled={!jsonText.trim()}
+                >
                   Import
                 </Button>
               </div>
