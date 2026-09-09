@@ -231,6 +231,7 @@ def prep_yearly_data(members, marriages, year):
             "month_name": month_name,
             "week_label": week_label,
             "week_start": week_start,
+            "week_end": week_end,
             "birthdays": week_members,
             "anniversaries": week_marriages
         })
@@ -242,9 +243,10 @@ def prep_yearly_data(members, marriages, year):
 # PRESENTATION LAYER
 # ==========================================
 
-def YearlySlider(weekly_data, flower_sponsor, year):
+def YearlySlider(weekly_data, flower_sponsors, year):
     """
     Receives pristine pre-grouped weekly data and solely handles PPT generation.
+    flower_sponsors: dict mapping "YYYY-MM-DD" (Sunday) -> sponsor name
     """
     prs = Presentation()
     prs.slide_width = Inches(13.33)
@@ -262,6 +264,7 @@ def YearlySlider(weekly_data, flower_sponsor, year):
         month_name = week["month_name"]
         week_label = week["week_label"]
         week_start = week["week_start"]
+        week_end = week["week_end"]
         
         # Build TOC hierarchy structure
         if not toc_data or toc_data[-1][0] != month_name:
@@ -281,12 +284,14 @@ def YearlySlider(weekly_data, flower_sponsor, year):
         for chunk in chunker(week["anniversaries"], 3):
             WeddingAnnivSlide(prs.slides.add_slide(prs.slide_layouts[4]), month_name, chunk)
         
-        # Flower Slide (Calculate Sunday of this week for formatting label safely)
-        days_until_sunday = (6 - week_start.weekday()) % 7
-        flower_date = week_start + timedelta(days=days_until_sunday)
+        # Flower Slide (Calculate NEXT Sunday after the announcement week for flower sponsor)
+        # week_end is always Saturday, so next Sunday is week_end + 1 day
+        next_sunday = week_end + timedelta(days=1)
+        sunday_key = next_sunday.strftime("%Y-%m-%d")
+        sponsor = flower_sponsors.get(sunday_key, "TBD")
         flower_slide = prs.slides.add_slide(prs.slide_layouts[5])
         week_last_slides[week_num] = flower_slide
-        FlowerSlide(flower_slide, flower_date.strftime("%B %-d"), flower_sponsor)
+        FlowerSlide(flower_slide, next_sunday.strftime("%B %-d"), sponsor)
     
     # Shared Ending Slides
     upcoming_slide = prs.slides.add_slide(prs.slide_layouts[6])

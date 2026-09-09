@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DownloadIcon, Calendar, CalendarDays } from "lucide-react";
+import { FlowerSponsorEditor, SponsorWeek } from "./FlowerSponsorEditor";
 
 function formatdate(date: Date | null) {
   return date
@@ -51,6 +52,9 @@ export function Download() {
   
   // Year selector for yearly mode
   const [year, setYear] = useState<number>(today.getFullYear());
+  
+  // Yearly sponsors state
+  const [yearlySponsors, setYearlySponsors] = useState<SponsorWeek[]>([]);
 
   function setDefault() {
     setDate1(sunday);
@@ -83,9 +87,30 @@ export function Download() {
       setSubmittedDate1(date1);
       setSubmittedDate2(date2);
     } else {
-      endpoint = `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_yearly_ppt?year=${year}&flower_sponsor=${flowerSponsor}`;
+      // Use POST with JSON body for yearly mode
+      endpoint = `${process.env.NEXT_PUBLIC_API_URL}/downloads/download_yearly_ppt`;
       downloadFilename = `yearly_${year}`;
       setSubmittedYear(year);
+      
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          year,
+          sponsors: yearlySponsors.map(s => ({ sunday: s.sunday, sponsor: s.sponsor })),
+        }),
+        cache: "no-store",
+      });
+
+      if (!response.ok) throw new Error("failed to download file");
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      setFileURL(url);
+      setLoading(false);
+      return;
     }
 
     const res = await fetch(endpoint, {
@@ -173,18 +198,28 @@ export function Download() {
         )}
 
         <span className="text-red-800">{error}</span>
-        <Field>
-          <FieldLabel htmlFor="input-field-username">Flower Sponsor</FieldLabel>
-          <Input
-            id="flower-sponsor"
-            type="text"
-            placeholder="flower sponsor"
-            value={flowerSponsor}
-            onChange={(e) => setFlowerSponsor(e.target.value)}
-            className="max-w-fit"
-            required
+        
+        {mode === "weekly" ? (
+          <Field>
+            <FieldLabel htmlFor="input-field-username">Flower Sponsor</FieldLabel>
+            <Input
+              id="flower-sponsor"
+              type="text"
+              placeholder="flower sponsor"
+              value={flowerSponsor}
+              onChange={(e) => setFlowerSponsor(e.target.value)}
+              className="max-w-fit"
+              required
+            />
+          </Field>
+        ) : (
+          <FlowerSponsorEditor
+            year={year}
+            initialSponsors={yearlySponsors.length > 0 ? yearlySponsors : undefined}
+            onChange={setYearlySponsors}
           />
-        </Field>
+        )}
+        
         <Button className="w-fit mt-5 cursor-pointer " type="submit">
           {!loading ? "Generate Ppt" : "Generating..."}
         </Button>

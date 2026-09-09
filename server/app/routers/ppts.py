@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Body
 from fastapi.responses import StreamingResponse
 from io import BytesIO
 from pptx import Presentation
@@ -14,8 +14,20 @@ import calendar
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from ..services.Member import MemberService
 from ..services.Marriage import MarriageService
+from pydantic import BaseModel
+from typing import Optional
 
 router = APIRouter()
+
+
+class FlowerSponsorWeek(BaseModel):
+    sunday: str  # ISO date format "YYYY-MM-DD"
+    sponsor: str
+
+
+class YearlyPPTRequest(BaseModel):
+    year: int
+    sponsors: list[FlowerSponsorWeek]
 
 
 @router.get("/download_ppt")
@@ -54,8 +66,20 @@ def download_yearly_ppt(session: SessionDep, year: int, flower_sponsor: str):
     # 2. Prep data into 52 perfect weekly buckets
     weekly_data = prep_yearly_data(all_members, all_marriages, year)
 
-    # 3. Pass clean data directly to the slider generator
-    gen_ppt = YearlySlider(weekly_data, flower_sponsor, year)
+    # 3. Build sponsor map - same sponsor for all weeks (backward compat)
+    # Generate all Sundays for the year to create the map
+    from datetime import date, timedelta
+    sponsor_map = {}
+    current = date(year, 1, 1)
+    while current.year == year:
+        days_to_sunday = (6 - current.weekday()) % 7
+        sunday = current + timedelta(days=days_to_sunday)
+        if sunday.year == year:
+            sponsor_map[sunday.strftime("%Y-%m-%d")] = flower_sponsor
+        current = sunday + timedelta(days=1)
+
+    # 4. Pass clean data directly to the slider generator
+    gen_ppt = YearlySlider(weekly_data, sponsor_map, year)
 
     # Save to in-memory BytesIO
     pptx_stream = BytesIO()
@@ -67,6 +91,38 @@ def download_yearly_ppt(session: SessionDep, year: int, flower_sponsor: str):
         pptx_stream,
         media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
         headers={"Content-Disposition": f'attachment; filename="yearly_{year}.pptx"'}
+    )
+
+
+@router.post("/download_yearly_ppt")
+def download_yearly_ppt_post(session: SessionDep, request: YearlyPPTRequest):
+
+    member_service = MemberService(session)
+    marriage_service = MarriageService(session)
+    
+    # 1. Fetch ALL data flat (UI layer shouldn't do complex DB filtering)
+    all_members = member_service.get_all_flat()
+    all_marriages = marriage_service.get_all_flat()
+
+    # 2. Prep data into 52 perfect weekly buckets
+    weekly_data = prep_yearly_data(all_members, all_marriages, request.year)
+
+    # 3. Build sponsor map keyed by Sunday date string
+    sponsor_map = {item.sunday: item.sponsor for item in request.sponsors}
+
+    # 4. Pass clean data directly to the slider generator
+    gen_ppt = YearlySlider(weekly_data, sponsor_map, request.year)
+
+    # Save to in-memory BytesIO
+    pptx_stream = BytesIO()
+    gen_ppt.save(pptx_stream)
+    pptx_stream.seek(0)  # Important: rewind to start
+
+    # Return as downloadable file
+    return StreamingResponse(
+        pptx_stream,
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={"Content-Disposition": f'attachment; filename="yearly_{request.year}.pptx"'}
     )
 
 
